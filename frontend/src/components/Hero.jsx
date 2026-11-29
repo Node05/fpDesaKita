@@ -1,47 +1,101 @@
-import React from 'react';
-import heroBg from '../assets/hero2.jpg';
+import React, { useState, useEffect } from 'react';
+import hero1 from '../assets/hero1.jpg'; // sesuaikan dengan nama file gambarmu
+import hero2 from '../assets/hero2.jpg';
+import hero3 from '../assets/hero3.jpg'; // jika ada lebih dari 2 gambar, tambahkan di sini
+
+
+const heroImages = [hero1, hero2, hero3];
 
 export default function Hero() {
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  const prevSlide = () => {
+    setCurrentIndex((prev) =>
+      prev === 0 ? heroImages.length - 1 : prev - 1
+    );
+  };
+
+  const nextSlide = () => {
+    setCurrentIndex((prev) =>
+      prev === heroImages.length - 1 ? 0 : prev + 1
+    );
+  };
+
+  // Otomatis ganti gambar setiap 5 detik
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentIndex((prev) =>
+        prev === heroImages.length - 1 ? 0 : prev + 1
+      );
+    }, 5000);
+
+    return () => clearInterval(timer);
+  }, []);
+
   return (
-    <section className="relative w-full min-h-[520px] md:min-h-[600px] flex items-center overflow-hidden">
-      {/* Background Foto Sawah Terasering */}
-      <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{
-          backgroundImage: `url(${heroBg})`,
-        }}
-      />
+    <section className="relative w-full h-[540px] md:h-[680px] overflow-hidden">
+      {/* Background Images dengan efek fade */}
+      {heroImages.map((img, index) => (
+        <img
+          key={index}
+          src={img}
+          alt={`Slide ${index + 1}`}
+          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
+            index === currentIndex ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      ))}
 
-      {/* Overlay gelap tipis di sisi kiri supaya teks putih tetap kontras dan terbaca */}
-      <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/35 to-transparent" />
+      {/* Overlay gelap supaya teks tetap terbaca */}
+      <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/40 to-transparent" />
 
-      {/* Konten Utama */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-16">
-        <div className="max-w-xl">
-          <h1 className="text-4xl sm:text-5xl md:text-[54px] font-bold text-white leading-[1.15] tracking-tight">
-            Pemberdayaan <br />
-            UMKM Warga <br />
-            Desa Indonesia
+      {/* Konten Hero */}
+      <div className="relative z-10 max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex flex-col justify-center">
+        <div className="max-w-xl text-white">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold leading-tight">
+            Pemberdayaan UMKM Warga Desa Indonesia
           </h1>
-
-          <p className="mt-5 text-base sm:text-lg text-white/95 font-normal leading-relaxed">
+          <p className="mt-4 text-sm sm:text-base text-slate-100">
             Jelajahi beragam produk unggulan lokal langsung dari UMKM masyarakat desa.
           </p>
 
-          {/* Tombol Aksi */}
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              className="px-7 py-3 text-sm font-semibold text-white bg-[#13469E] hover:bg-[#0F3880] rounded-xl shadow-md transition cursor-pointer"
+          {/* Tombol CTA */}
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <a
+              href="#KategoriUnggulan"
+              className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-[#13469E] hover:bg-[#0F3880] rounded-full transition"
             >
-              Jelajahi
-            </button>
+              Jelajahi Kategori
+            </a>
+            <a
+              href="#daftar-mitra"
+              className="px-6 py-2.5 text-sm font-semibold text-slate-800 bg-white hover:bg-slate-100 rounded-full transition"
+            >
+              Daftar Mitra UMKM
+            </a>
+          </div>
 
+          {/* Tombol Panah Geser Kiri & Kanan */}
+          <div className="mt-6 flex items-center gap-3">
             <button
               type="button"
-              className="px-8 py-3 text-sm font-semibold text-[#13469E] bg-white hover:bg-slate-100 rounded-xl shadow-md transition cursor-pointer"
+              onClick={prevSlide}
+              aria-label="Gambar sebelumnya"
+              className="w-9 h-9 rounded-full bg-white/50 hover:bg-white/80 text-slate-800 flex items-center justify-center backdrop-blur-sm transition cursor-pointer"
             >
-              Daftar Jadi Mitra UMKM
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={nextSlide}
+              aria-label="Gambar berikutnya"
+              className="w-9 h-9 rounded-full bg-white/50 hover:bg-white/80 text-slate-800 flex items-center justify-center backdrop-blur-sm transition cursor-pointer"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
             </button>
           </div>
         </div>
