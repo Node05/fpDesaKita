@@ -19,25 +19,27 @@ app.get('/', (req, res) => {
 // GET semua kategori
 app.get('/api/categories', async (req, res) => {
   try {
-    const result = await pool.query('SELECT * FROM categories ORDER BY id ASC');
+    const result = await pool.query(
+      'SELECT id, name, slug, description FROM categories ORDER BY id ASC'
+    );
     res.json(result.rows);
   } catch (err) {
-    console.error(err.message);
-    res.status(500).json({ error: 'Gagal mengambil data toko', detail: err.message });
+    res.status(500).json({ error: 'Gagal mengambil data kategori', detail: err.message });
   }
 });
 
-// GET semua toko
-app.get('/api/stores', async (req, res) => {
+// GET semua UMKM yang sudah aktif (menggantikan /api/stores)
+app.get('/api/umkm', async (req, res) => {
   try {
-    const result = await pool.query('SELECT * FROM stores ORDER BY id ASC');
+    const result = await pool.query(`
+      SELECT id, name, slug, description, address, village, district, logo_path
+      FROM umkm
+      WHERE status = 'active'
+      ORDER BY id ASC
+    `);
     res.json(result.rows);
   } catch (err) {
-    console.error('ERROR STORES:', err);
-    res.status(500).json({
-      error: 'Gagal mengambil data toko',
-      detail: err.message || err.code || String(err),
-    });
+    res.status(500).json({ error: 'Gagal mengambil data UMKM', detail: err.message });
   }
 });
 
