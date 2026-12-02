@@ -36,7 +36,9 @@ const categories = [
 
 export default function KategoriUnggulan({ onSelectCategory }) {
   return (
-    <section className="w-full bg-[#F8FAFC] py-12 md:py-16">
+    <section 
+    id="kategori-unggulan"
+    className="w-full bg-[#F8FAFC] py-12 md:py-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Header Section */}

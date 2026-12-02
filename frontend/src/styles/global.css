@@ -27,17 +27,20 @@
     --color-neutral-500: #1A2030;
 
     /* tipografi */
-    --font-display-1: 'Jakarta Sans', sans-serif, 72px;
-    --font-display-2: 'Jakarta Sans', sans-serif, 64px;
-    --font-display-3: 'Jakarta Sans', sans-serif, 56px;
+    --font-primary: "Plus Jakarta Sans", sans-serif;
 
-    --font-heading-1: 'Jakarta Sans', sans-serif, 48px;
-    --font-heading-2: 'Jakarta Sans', sans-serif, 40px;
-    --font-heading-3: 'Jakarta Sans', sans-serif, 32px;
+    /* Skala Ukuran Tipografi */
+    --text-display-1: 72px;
+    --text-display-2: 64px;
+    --text-display-3: 56px;
 
-    --font-body-1: 'Jakarta Sans', sans-serif, 16px;
-    --font-body-2: 'Jakarta Sans', sans-serif, 14px;
-    --font-body-3: 'Jakarta Sans', sans-serif, 12px;
+    --text-heading-1: 48px;
+    --text-heading-2: 40px;
+    --text-heading-3: 32px;
+
+    --text-body-1: 16px;
+    --text-body-2: 14px;
+    --text-body-3: 12px;
 
     /* bayangan */
     --shadow-small: 0px 5px 4px 2px rgba(0, 0, 0, 0.1);

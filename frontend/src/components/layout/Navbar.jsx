@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Button from '../ui/Button';
 import SearchBar from '../ui/SearchBar';
 import logoDesaKita from '../../assets/desakitalogo.png';
+import { Link } from 'react-router-dom';
 
 export default function Navbar() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -35,13 +36,17 @@ export default function Navbar() {
 
           {/* Tombol Masuk & Daftar */}
           <div className="order-2 md:order-3 flex items-center gap-5 shrink-0">
-            <Button variant="outline">
+            <Link to="/Login">
+              <Button variant="outline">
               Masuk
-            </Button>
+              </Button>
+            </Link>
 
-            <Button variant="primary">
+            <Link to="/Register">
+              <Button variant="primary">
               Daftar
-            </Button>
+              </Button>
+            </Link>
           </div>
 
           

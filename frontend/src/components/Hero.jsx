@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import hero1 from '../assets/hero1.jpg'; // sesuaikan dengan nama file gambarmu
 import hero2 from '../assets/hero2.jpg';
 import hero3 from '../assets/hero3.jpg'; // jika ada lebih dari 2 gambar, tambahkan di sini
+import Button from './ui/Button';
+import { Link } from 'react-router-dom';
 
 
 const heroImages = [hero1, hero2, hero3];
@@ -32,6 +34,13 @@ export default function Hero() {
     return () => clearInterval(timer);
   }, []);
 
+  const scrollToKategori = () => {
+    const section = document.getElementById('kategori-unggulan');
+    if (section) {
+      section.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   return (
     <section className="relative w-full h-[540px] md:h-[680px] overflow-hidden">
       {/* Background Images dengan efek fade */}
@@ -52,27 +61,24 @@ export default function Hero() {
       {/* Konten Hero */}
       <div className="relative z-10 max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex flex-col justify-center">
         <div className="max-w-xl text-white">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold leading-tight">
+          <h1 className="text-display-1 sm:text-display-2 md:text-display-3 font-primary font-bold leading-tight">
             Pemberdayaan UMKM Warga Desa Indonesia
           </h1>
-          <p className="mt-4 text-sm sm:text-base text-slate-100">
+          <p className="mt-4 text-body-1 font-primary text-white">
             Jelajahi beragam produk unggulan lokal langsung dari UMKM masyarakat desa.
           </p>
 
           {/* Tombol CTA */}
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <a
-              href="#KategoriUnggulan"
-              className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-[#13469E] hover:bg-[#0F3880] rounded-full transition"
-            >
+            
+            <Button variant="primary" onClick={scrollToKategori}>
               Jelajahi Kategori
-            </a>
-            <a
-              href="#daftar-mitra"
-              className="px-6 py-2.5 text-sm font-semibold text-slate-800 bg-white hover:bg-slate-100 rounded-full transition"
-            >
-              Daftar Mitra UMKM
-            </a>
+            </Button>
+            <Link to="/Register">
+              <Button variant="outline">
+              Daftar Jadi Mitra
+              </Button>
+            </Link>
           </div>
 
           {/* Tombol Panah Geser Kiri & Kanan */}

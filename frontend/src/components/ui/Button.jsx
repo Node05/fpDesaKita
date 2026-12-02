@@ -1,7 +1,7 @@
 const variants = {
-    primary: "bg-primary-300 text-white hover:bg-primary-200",
+    primary: "bg-primary-400 border border-black text-white hover:bg-primary-300",
     secondary: "bg-secondary-300 text-white hover:bg-secondary-200",
-    outline: "border border-gray text-gray hover:bg-gray-100",
+    outline: "bg-white border border-primary-500 text-primary-500 hover:bg-primary-100",
     danger: "bg-danger text-white hover:bg-danger-dark",
 };
 
@@ -15,8 +15,10 @@ export default function Button({
         <button
             className={
                 `px-10 py-1.5
-                rounded-xl
-                font-medium
+                rounded-full
+                font-primary
+                text-body-1
+                font-bold
                 transition
                 ${variants[variant]}
                 ${className}`}
