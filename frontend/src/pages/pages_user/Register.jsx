@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import AuthLayout from '../../components/layout/AuthLayout';
 import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
+import { Link } from 'react-router-dom';
 
 export default function Register() {
   const [formData, setFormData] = useState({
@@ -23,7 +24,7 @@ export default function Register() {
   return (
     <AuthLayout title="Selamat Datang!">
       <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 w-full">
-        <p className="text-14px leading-18px text-black">
+        <p className="pt-10 text-body-1 font-primary text-black">
           Mohon masukkan nama, email, dan password Anda.
         </p>
 
@@ -64,18 +65,18 @@ export default function Register() {
         />
 
         {/* Tombol Daftar */}
-        <div className="pt-3">
-            <Button variant="primary">
+        <Button variant="primary" className="w-full flex items-center justify-center">
+          <Link to="/Login">
             Daftar
-            </Button>
-        </div>
+          </Link>
+        </Button>
 
         {/* Link ke Login */}
-        <p className="text-center text-[14px] leading-4.5 text-black mt-2">
+        <p className="text-center text-body-2 font-primary leading-4.5 text-black mt-2">
           Sudah punya akun?{' '}
-          <a href="/login" className="text-primary-500 font-semibold hover:underline">
+          <Link to="/Login" className="text-primary-500 font-bold hover:underline">
             Login
-          </a>
+          </Link>
         </p>
       </form>
     </AuthLayout>

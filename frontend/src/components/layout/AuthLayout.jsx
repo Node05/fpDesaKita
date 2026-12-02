@@ -7,7 +7,7 @@ export default function AuthLayout({
   children,
 }) {
   return (
-    <div className="min-h-screen w-full bg-neutral-100 flex items-center justify-center p-4 font-['Plus_Jakarta_Sans',sans-serif]">
+    <div className="min-h-screen w-full bg-neutral-100 flex items-center justify-center p-4 font-primary">
       {/* Kartu Utama (Tempat Login) */}
       <div className="w-full max-w-166 min-h-134.5 bg-white border-[3px] border-black/15 rounded-[25px] overflow-hidden flex flex-col md:flex-row shadow-small">
         
@@ -25,7 +25,7 @@ export default function AuthLayout({
               alt="Logo DesaKita"
               className="w-240px md:w-270px h-auto object-contain"
             />
-            <h1 className="text-5xl font-heading-1 font-bold text-black tracking-tight">
+            <h1 className="font-primary text-heading-1 font-bold text-primary-500 tracking-tight">
               {title}
             </h1>
           </div>

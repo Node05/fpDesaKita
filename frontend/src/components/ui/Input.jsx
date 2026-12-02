@@ -17,11 +17,11 @@ export default function Input({
   const inputType = isPassword ? (showPassword ? 'text' : 'password') : type;
 
   return (
-    <div className={`w-full flex flex-col gap-1.5 ${className}`}>
+    <div className={`w-full flex flex-col gap-4 ${className}`}>
       {label && (
         <label
           htmlFor={name}
-          className="text-[14px] leading-18px font-bold text-black"
+          className="text-body-2 leading-18px font-primary font-bold text-black"
         >
           {label}
         </label>
@@ -36,7 +36,7 @@ export default function Input({
           onChange={onChange}
           placeholder={placeholder}
           required={required}
-          className={`w-full h-32px px-3 text-[14px] text-black bg-#CBD2E0 border border-black/25 rounded-[5px] focus:outline-none focus:ring-2 focus:ring-#003C9C focus:bg-white transition ${
+          className={`w-full h-32px px-3 text-[16px] font-primary text-black bg-neutral-100 border border-neutral-200 rounded-[5px] focus:outline-none focus:ring-2 focus:ring-#003C9C focus:bg-white transition ${
             isPassword ? 'pr-9' : ''
           }`}
         />
