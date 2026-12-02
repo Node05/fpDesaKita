@@ -1,0 +1,53 @@
+import React, { useState } from 'react';
+import Button from '../ui/Button';
+import SearchBar from '../ui/SearchBar';
+import logoDesaKita from '../../assets/desakitalogo.png';
+
+export default function Navbar() {
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    console.log('Mencari:', searchQuery);
+  };
+
+  return (
+    <nav className="w-full bg-neutral-100 border-b border-neutral-300 sticky top-0 z-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 py-3">
+
+          {/* Logo DesaKita */}
+          <a href="/" className="flex items-center shrink-0">
+            <img
+              src={logoDesaKita}
+              alt="DesaKita"
+              className="h-20 md:h-24 -my-4 w-auto object-contain"
+            />
+          </a>
+
+          {/* Kolom Pencarian */}
+          <SearchBar
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onSubmit={handleSearch}
+            className="order-3 md:order-2 md:flex-1 md:max-w-2xl"
+          />
+
+          {/* Tombol Masuk & Daftar */}
+          <div className="order-2 md:order-3 flex items-center gap-5 shrink-0">
+            <Button variant="outline">
+              Masuk
+            </Button>
+
+            <Button variant="primary">
+              Daftar
+            </Button>
+          </div>
+
+          
+
+        </div>
+      </div>
+    </nav>
+  );
+}

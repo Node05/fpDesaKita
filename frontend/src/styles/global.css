@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme {
+    /* warna */
+    --color-primary-100: #A5C8FF;
+    --color-primary-200: #5797FF;
+    --color-primary-300: #0062FF;
+    --color-primary-400: #003C9C;
+    --color-primary-500: #00245D;
+
+    --color-secondary-100: #D5BBFF;
+    --color-secondary-200: #AA8CDA;
+    --color-secondary-300: #845EC2;
+    --color-secondary-400: #5D34A0;
+    --color-secondary-500: #2D0D62;
+
+    --color-tertiary-100: #84D8CC;
+    --color-tertiary-200: #00CCAE;
+    --color-tertiary-300: #008F7A;
+    --color-tertiary-400: #006F5F;
+    --color-tertiary-500: #00493E;
+
+    --color-neutral-100: #F1F4FA;
+    --color-neutral-200: #CBD2E0;
+    --color-neutral-300: #8D97AD;
+    --color-neutral-400: #4A5468;
+    --color-neutral-500: #1A2030;
+
+    /* tipografi */
+    --font-display-1: 'Jakarta Sans', sans-serif, 72px;
+    --font-display-2: 'Jakarta Sans', sans-serif, 64px;
+    --font-display-3: 'Jakarta Sans', sans-serif, 56px;
+
+    --font-heading-1: 'Jakarta Sans', sans-serif, 48px;
+    --font-heading-2: 'Jakarta Sans', sans-serif, 40px;
+    --font-heading-3: 'Jakarta Sans', sans-serif, 32px;
+
+    --font-body-1: 'Jakarta Sans', sans-serif, 16px;
+    --font-body-2: 'Jakarta Sans', sans-serif, 14px;
+    --font-body-3: 'Jakarta Sans', sans-serif, 12px;
+
+    /* bayangan */
+    --shadow-small: 0px 5px 4px 2px rgba(0, 0, 0, 0.1);
+    --shadow-medium: 0px 5px 4px 2px rgba(0, 0, 0, 0.2);
+    --shadow-large: 0px 5px 4px 2px rgba(0, 0, 0, 0.3);
+}
