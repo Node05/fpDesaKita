@@ -10,6 +10,7 @@ export default function App() {
         <Route path="/" element={<LandingPages />} />
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/beranda" element={<Beranda />} />
       </Routes>
     </BrowserRouter>
   );

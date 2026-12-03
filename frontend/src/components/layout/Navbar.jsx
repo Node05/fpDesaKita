@@ -4,53 +4,63 @@ import SearchBar from '../ui/SearchBar';
 import logoDesaKita from '../../assets/desakitalogo.png';
 import { Link } from 'react-router-dom';
 
-export default function Navbar() {
+export default function Navbar({
+  isLoggedIn = false,
+  searchPlaceholder = 'Cari beras organik, jagung pipil, bibit kacang...',
+  onSearch,
+}) {
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleSearch = (e) => {
     e.preventDefault();
-    console.log('Mencari:', searchQuery);
+    if (onSearch) {
+      onSearch(searchQuery);
+    } else {
+      console.log('Mencari:', searchQuery);
+    }
   };
 
   return (
     <nav className="w-full bg-neutral-100 border-b border-neutral-300 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 py-3">
-
+        <div
+          className={`flex flex-wrap items-center gap-4 py-3 ${
+            isLoggedIn ? 'justify-start md:gap-12' : 'justify-between'
+          }`}
+        >
           {/* Logo DesaKita */}
-          <a href="/" className="flex items-center shrink-0">
+          <Link
+            to={isLoggedIn ? '/beranda' : '/'}
+            className="flex items-center shrink-0"
+          >
             <img
               src={logoDesaKita}
               alt="DesaKita"
               className="h-20 md:h-24 -my-4 w-auto object-contain"
             />
-          </a>
+          </Link>
 
           {/* Kolom Pencarian */}
           <SearchBar
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onSubmit={handleSearch}
+            placeholder={searchPlaceholder}
             className="order-3 md:order-2 md:flex-1 md:max-w-2xl"
           />
 
-          {/* Tombol Masuk & Daftar */}
-          <div className="order-2 md:order-3 flex items-center gap-5 shrink-0">
-            <Link to="/Login">
-              <Button variant="outline">
-              Masuk
-              </Button>
-            </Link>
+          {/* Tombol Masuk & Daftar (Otomatis hilang jika isLoggedIn={true}) */}
+          {!isLoggedIn && (
+            <div className="order-2 md:order-3 flex items-center gap-5 shrink-0">
+              <Link to="/Login">
+                <Button variant="outline">Masuk</Button>
+              </Link>
 
-            <Link to="/Register">
-              <Button variant="primary">
-              Daftar
-              </Button>
-            </Link>
-          </div>
-
-          
-
+              <Link to="/Register">
+                <Button variant="primary">Daftar</Button>
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     </nav>
