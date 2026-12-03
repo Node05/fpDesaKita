@@ -1,41 +1,39 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { NavLink } from 'react-router-dom';
 
 const SidebarMenu = () => {
-  const [activeMenu, setActiveMenu] = useState('Beranda');
-
   const menuItems = [
-    'Beranda',
-    'Toko',
-    'Keranjang',
-    'Profil',
-    'Pengaturan',
+    { label: 'Beranda', path: '/beranda' },
+    { label: 'Toko', path: '/toko' },
+    { label: 'Keranjang', path: '/keranjang' },
+    { label: 'Profil', path: '/profil' },
+    { label: 'Pengaturan', path: '/pengaturan' },
   ];
 
   return (
-    <aside className="w-64 bg-neutral-100 rounded-24px p-7 shadow-0_8px_24px_rgba(0,0,0,0.08)] border border-slate-200/70">
+    <aside className="w-full md:w-64 shrink-0 bg-neutral-100 rounded-[24px] p-7 shadow-small border border-slate-200/70">
       {/* Header Title */}
-      <h2 className="text-32px font-bold text-primary-500 tracking-tight mb-6">
+      <h2 className="font-primary text-heading-2 font-bold text-primary-500 tracking-tight mb-6">
         Menu
       </h2>
 
       {/* Navigation List */}
       <nav>
-        <ul className="divide-y divide-neutral-100 border-t border-#CBD5E1">
-          {menuItems.map((item) => {
-            const isActive = activeMenu === item;
-            return (
-              <li key={item}>
-                <button
-                  onClick={() => setActiveMenu(item)}
-                  className={`w-full text-left py-4 text-body-1 text-primary-500 transition-colors duration-150 hover:opacity-75 ${
+        <ul className="divide-y divide-[#CBD5E1] border-t border-[#CBD5E1]">
+          {menuItems.map((item) => (
+            <li key={item.path}>
+              <NavLink
+                to={item.path}
+                className={({ isActive }) =>
+                  `block w-full text-left py-4 text-body-1 text-primary-500 transition-colors duration-150 hover:opacity-75 ${
                     isActive ? 'font-bold' : 'font-normal'
-                  }`}
-                >
-                  {item}
-                </button>
-              </li>
-            );
-          })}
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            </li>
+          ))}
         </ul>
       </nav>
     </aside>

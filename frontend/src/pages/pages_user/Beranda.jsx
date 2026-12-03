@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-/* import UserLayout from '../../components/layout/UserLayout'; */
+import UserLayout from '../../components/layout/UserLayout';
 import ProductCard from '../../components/ui/ProductCard';
 import hero1 from '../../assets/hero1.jpg';
 
@@ -66,7 +66,7 @@ export default function Beranda() {
       <img
         src={hero1}
         alt="Banner Katalog DesaKita"
-        className="w-full h-full object-cover"
+        className="absolute inset-0 w-full h-full object-cover"
       />
       {/* Overlay biru gelap */}
       <div className="absolute inset-0 bg-[#08244B]/75" />

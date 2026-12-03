@@ -62,15 +62,6 @@ export default function Register() {
             required
         />
         </div>
-
-        <Input
-          label="Password"
-          type="password"
-          name="password"
-          value={formData.password}
-          onChange={handleChange}
-          required
-        />
         
 
         <Input
