@@ -69,6 +69,9 @@ export const getCategories = () => apiRequest('/api/categories');
 
 export const getUmkm = () => apiRequest('/api/umkm');
 
+export const getUmkmBySlug = (slug) =>
+  apiRequest(`/api/umkm/${encodeURIComponent(slug)}`);
+
 export const getProducts = (params = {}) => {
   const searchParams = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
@@ -79,3 +82,6 @@ export const getProducts = (params = {}) => {
   const query = searchParams.toString();
   return apiRequest(`/api/products${query ? `?${query}` : ''}`);
 };
+
+export const getProductBySlug = (slug) =>
+  apiRequest(`/api/products/${encodeURIComponent(slug)}`);

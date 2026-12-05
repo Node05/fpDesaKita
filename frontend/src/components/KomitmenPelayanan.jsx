@@ -1,4 +1,5 @@
 import React from 'react';
+import Reveal from './ui/Reveal';
 
 // Kalau file SVG sudah ada di folder src/assets/icons/, hapus tanda komentar (//) di bawah ini:
 import iconPengiriman from '../assets/icons/Pengiriman.svg';
@@ -47,7 +48,7 @@ export default function KomitmenPelayanan() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Header Tengah */}
-        <div className="text-center max-w-3xl mx-auto">
+        <Reveal className="text-center max-w-3xl mx-auto">
           <p className="text-xs font-bold tracking-wider text-slate-800 uppercase">
             KOMITMEN PELAYANAN
           </p>
@@ -61,15 +62,15 @@ export default function KomitmenPelayanan() {
           <p className="mt-4 text-xs sm:text-sm text-[#2D4563] leading-relaxed">
             Kami merancang platform ini dengan transparansi penuh untuk memudahkan para pembeli sekaligus mensejahterakan pelaku UMKM.
           </p>
-        </div>
+        </Reveal>
 
         {/* Garis Pemisah */}
         <hr className="my-9 border-slate-300" />
 
         {/* Grid 4 Keunggulan */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-          {features.map((item) => (
-            <div key={item.id} className="flex items-start gap-3.5">
+          {features.map((item, idx) => (
+            <Reveal key={item.id} delay={idx * 90} className="flex items-start gap-3.5">
               
               {/* Slot Tempat SVG */}
               <div className="shrink-0 mt-0.5 w-11 h-11 flex items-center justify-center">
@@ -93,7 +94,7 @@ export default function KomitmenPelayanan() {
                   {item.description}
                 </p>
               </div>
-            </div>
+            </Reveal>
           ))}
         </div>
 

@@ -11,7 +11,7 @@ const SidebarMenu = () => {
   ];
 
   return (
-    <aside className="w-full md:w-64 shrink-0 bg-neutral-100 rounded-[24px] p-7 shadow-small border border-slate-200/70">
+    <aside className="w-full md:w-64 shrink-0 md:sticky md:top-24 bg-neutral-100 rounded-[24px] p-7 shadow-small border border-slate-200/70">
       {/* Header Title */}
       <h2 className="font-primary text-heading-2 font-bold text-primary-500 tracking-tight mb-6">
         Menu

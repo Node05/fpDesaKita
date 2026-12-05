@@ -3,6 +3,7 @@ import UserLayout from '../../components/layout/UserLayout';
 import ProductCard from '../../components/ui/ProductCard';
 import hero1 from '../../assets/hero1.jpg';
 import { getProducts } from '../../services/api';
+import { addToCart } from '../../services/cart';
 
 const defaultProductImage =
   'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=500&q=80';
@@ -53,6 +54,7 @@ export default function Beranda() {
   );
 
   const handleAddToCart = (product, quantity) => {
+    addToCart(product, quantity);
     alert(`Berhasil menambahkan ${quantity}x ${product.name} ke keranjang!`);
   };
 

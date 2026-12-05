@@ -1,13 +1,33 @@
 import React, { useEffect, useState } from 'react';
-import { getUmkm } from '../services/api';
+import { useNavigate } from 'react-router-dom';
+import { getAuthToken, getUmkm } from '../services/api';
+import Reveal from './ui/Reveal';
 
 const defaultStoreImage =
   'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=80';
 
 export default function TokoUnggulan({ onSelectStore }) {
+  const navigate = useNavigate();
   const [stores, setStores] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const handleStoreClick = (store) => {
+    if (!getAuthToken()) {
+      navigate('/login', {
+        state: {
+          successMessage: 'Silakan masuk terlebih dahulu untuk melihat detail toko UMKM.',
+        },
+      });
+      return;
+    }
+
+    if (onSelectStore) {
+      onSelectStore(store);
+    } else {
+      navigate(`/toko/${encodeURIComponent(store.slug)}`);
+    }
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -41,7 +61,7 @@ export default function TokoUnggulan({ onSelectStore }) {
     <section className="w-full bg-[#F8FAFC] py-12 md:py-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header Section */}
-        <div>
+        <Reveal>
           <p className="text-xs font-medium text-slate-600">
             Toko Unggulan
           </p>
@@ -51,7 +71,7 @@ export default function TokoUnggulan({ onSelectStore }) {
           <p className="mt-2 text-xs sm:text-sm text-slate-600">
             Pilih toko yang menarik untuk Anda.
           </p>
-        </div>
+        </Reveal>
 
         {/* Status Loading / Error / Kosong / Grid */}
         {loading ? (
@@ -79,15 +99,15 @@ export default function TokoUnggulan({ onSelectStore }) {
           </p>
         ) : (
           <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {stores.map((store) => {
+            {stores.map((store, idx) => {
               const rating = store.rating ?? 5;
               const image = store.logo_path || defaultStoreImage;
 
               return (
-                <div
-                  key={store.id}
-                  className="group bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col"
-                >
+                <Reveal key={store.id} delay={(idx % 4) * 80} className="h-full">
+                  <div
+                    className="h-full group bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col"
+                  >
                   {/* Foto Toko */}
                   <div className="w-full aspect-4/3 overflow-hidden bg-slate-200">
                     <img
@@ -128,7 +148,7 @@ export default function TokoUnggulan({ onSelectStore }) {
                     <div className="mt-auto pt-5 flex justify-end">
                       <button
                         type="button"
-                        onClick={() => onSelectStore?.(store)}
+                        onClick={() => handleStoreClick(store)}
                         className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-[#13469E] hover:bg-[#0F3880] rounded-full transition cursor-pointer"
                       >
                         <span>Lihat Toko</span>
@@ -149,6 +169,7 @@ export default function TokoUnggulan({ onSelectStore }) {
                     </div>
                   </div>
                 </div>
+                </Reveal>
               );
             })}
           </div>

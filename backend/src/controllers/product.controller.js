@@ -63,6 +63,78 @@ async function getProducts(req, res) {
   }
 }
 
+async function getProductBySlug(req, res) {
+  try {
+    const { slug } = req.params;
+
+    const productResult = await pool.query(
+      `
+      SELECT
+        p.id,
+        p.umkm_id,
+        p.category_id,
+        p.name,
+        p.slug,
+        p.description,
+        p.price::float AS price,
+        p.unit,
+        p.availability,
+        p.is_featured,
+        p.created_at,
+        u.name AS umkm_name,
+        u.slug AS umkm_slug,
+        u.description AS umkm_description,
+        u.address AS umkm_address,
+        u.village AS umkm_village,
+        u.district AS umkm_district,
+        u.logo_path AS umkm_logo,
+        c.name AS category_name,
+        c.slug AS category_slug,
+        uc.contact_value AS umkm_phone
+      FROM products p
+      JOIN umkm u ON u.id = p.umkm_id
+      JOIN categories c ON c.id = p.category_id
+      LEFT JOIN LATERAL (
+        SELECT contact_value
+        FROM umkm_contacts
+        WHERE umkm_id = u.id AND platform = 'whatsapp'
+        ORDER BY is_primary DESC, id ASC
+        LIMIT 1
+      ) uc ON true
+      WHERE p.slug = $1
+        AND p.moderation_status = 'approved'
+        AND u.status = 'active'
+      LIMIT 1
+      `,
+      [slug]
+    );
+
+    if (productResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Produk tidak ditemukan.' });
+    }
+
+    const product = productResult.rows[0];
+
+    const imagesResult = await pool.query(
+      `
+      SELECT id, image_path, is_primary
+      FROM product_images
+      WHERE product_id = $1
+      ORDER BY is_primary DESC, id ASC
+      `,
+      [product.id]
+    );
+
+    res.json({
+      ...product,
+      images: imagesResult.rows.map((img) => img.image_path),
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Gagal mengambil detail produk', detail: err.message });
+  }
+}
+
 module.exports = {
   getProducts,
+  getProductBySlug,
 };

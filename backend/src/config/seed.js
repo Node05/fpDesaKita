@@ -78,7 +78,7 @@ async function seed() {
       }
     }
 
-    // 3. Seed UMKM (status = 'active')
+    // 3. Seed UMKM (status = 'active') + Kontak WhatsApp utama
     const umkmData = [
       {
         ownerEmail: 'penjual1@desakita.id',
@@ -87,7 +87,8 @@ async function seed() {
         description: 'Kedai nasi gurih dan masakan rumahan terenak se-Tulungagung.',
         address: 'Jl. Merdeka No. 12, RT 02/RW 01',
         village: 'Desa Sumbergempol',
-        district: 'Kec. Sumbergempol',
+        district: 'Tulungagung',
+        phone: '081234567890',
         logo_path: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=80',
       },
       {
@@ -97,7 +98,8 @@ async function seed() {
         description: 'Produsen keripik singkong dan aneka camilan pedas renyah tanpa pengawet.',
         address: 'Dusun Krajan No. 45',
         village: 'Desa Boyolangu',
-        district: 'Kec. Boyolangu',
+        district: 'Tulungagung',
+        phone: '088290172881',
         logo_path: 'https://images.unsplash.com/photo-1599490659213-e2b9527bd087?auto=format&fit=crop&w=600&q=80',
       },
       {
@@ -107,7 +109,8 @@ async function seed() {
         description: 'Hasil panen kopi robusta dan sayuran segar langsung dari dataran tinggi.',
         address: 'Jl. Perkebunan No. 8',
         village: 'Desa Sendang',
-        district: 'Kec. Sendang',
+        district: 'Tulungagung',
+        phone: '081234719930',
         logo_path: 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=600&q=80',
       },
       {
@@ -117,7 +120,8 @@ async function seed() {
         description: 'Menyediakan layanan jasa pertukangan, perawatan hewan, dan kerajinan warga.',
         address: 'Jl. Raya Desa No. 3',
         village: 'Desa Kedungwaru',
-        district: 'Kec. Kedungwaru',
+        district: 'Tulungagung',
+        phone: '081209282890',
         logo_path: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=600&q=80',
       },
     ];
@@ -129,8 +133,9 @@ async function seed() {
         [u.slug]
       );
 
+      let currentUmkmId;
       if (existing.rows.length > 0) {
-        umkmIds[u.slug] = existing.rows[0].id;
+        currentUmkmId = existing.rows[0].id;
       } else {
         const inserted = await client.query(
           `INSERT INTO umkm (
@@ -151,7 +156,25 @@ async function seed() {
             adminId,
           ]
         );
-        umkmIds[u.slug] = inserted.rows[0].id;
+        currentUmkmId = inserted.rows[0].id;
+      }
+
+      umkmIds[u.slug] = currentUmkmId;
+
+      if (u.phone) {
+        const existingContact = await client.query(
+          "SELECT id FROM umkm_contacts WHERE umkm_id = $1 AND platform = 'whatsapp' AND is_primary = true",
+          [currentUmkmId]
+        );
+        if (existingContact.rows.length === 0) {
+          await client.query(
+            `INSERT INTO umkm_contacts (
+               umkm_id, platform, contact_value, is_primary, is_verified, verified_by, verified_at
+             )
+             VALUES ($1, 'whatsapp', $2, true, true, $3, NOW())`,
+            [currentUmkmId, u.phone, adminId]
+          );
+        }
       }
     }
 

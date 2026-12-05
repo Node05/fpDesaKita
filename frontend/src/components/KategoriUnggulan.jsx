@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { getCategories } from '../services/api';
+import { useNavigate } from 'react-router-dom';
+import { getAuthToken, getCategories } from '../services/api';
+import Reveal from './ui/Reveal';
 import imageMakanan from '../assets/imagemakanan.png';
 import imagePertanian from '../assets/imagepertanian.jpeg';
 
@@ -18,9 +20,27 @@ const categoryImageMap = {
 const defaultCategoryImage = imageMakanan;
 
 export default function KategoriUnggulan({ onSelectCategory }) {
+  const navigate = useNavigate();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const handleCategoryClick = (item) => {
+    if (!getAuthToken()) {
+      navigate('/login', {
+        state: {
+          successMessage: 'Silakan masuk terlebih dahulu untuk melihat produk dalam kategori ini.',
+        },
+      });
+      return;
+    }
+
+    if (onSelectCategory) {
+      onSelectCategory(item);
+    } else {
+      navigate(`/beranda?category=${encodeURIComponent(item.slug)}`);
+    }
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -57,7 +77,7 @@ export default function KategoriUnggulan({ onSelectCategory }) {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header Section */}
-        <div>
+        <Reveal>
           <p className="text-xs font-medium text-slate-600">
             Kategori Unggulan
           </p>
@@ -67,7 +87,7 @@ export default function KategoriUnggulan({ onSelectCategory }) {
           <p className="mt-2 text-xs sm:text-sm text-slate-600">
             Pilih kategori untuk melihat produk yang sesuai dengan kebutuhan Anda.
           </p>
-        </div>
+        </Reveal>
 
         {/* Status Loading / Error / Kosong / Grid */}
         {loading ? (
@@ -92,35 +112,36 @@ export default function KategoriUnggulan({ onSelectCategory }) {
           </p>
         ) : (
           <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5">
-            {categories.map((item) => {
+            {categories.slice(0, 5).map((item, idx) => {
               const image =
                 item.image ||
                 categoryImageMap[item.slug] ||
                 defaultCategoryImage;
 
               return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onSelectCategory?.(item)}
-                  className="group flex flex-col rounded-xl overflow-hidden bg-white shadow-sm hover:shadow-md transition text-left cursor-pointer"
-                >
-                  {/* Foto Kategori */}
-                  <div className="w-full aspect-square overflow-hidden bg-slate-200">
-                    <img
-                      src={image}
-                      alt={item.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                  </div>
+                <Reveal key={item.id} delay={(idx % 5) * 70}>
+                  <button
+                    type="button"
+                    onClick={() => handleCategoryClick(item)}
+                    className="w-full h-full group flex flex-col rounded-xl overflow-hidden bg-white shadow-sm hover:shadow-md transition text-left cursor-pointer"
+                  >
+                    {/* Foto Kategori */}
+                    <div className="w-full aspect-square overflow-hidden bg-slate-200">
+                      <img
+                        src={image}
+                        alt={item.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </div>
 
-                  {/* Bar Label Biru di Bawah */}
-                  <div className="w-full bg-[#113F7C] group-hover:bg-[#0D3263] py-3.5 px-2 text-center transition-colors">
-                    <span className="text-xs sm:text-sm font-semibold text-white">
-                      {item.name}
-                    </span>
-                  </div>
-                </button>
+                    {/* Bar Label Biru di Bawah */}
+                    <div className="w-full bg-[#113F7C] group-hover:bg-[#0D3263] py-3.5 px-2 text-center transition-colors">
+                      <span className="text-xs sm:text-sm font-semibold text-white">
+                        {item.name}
+                      </span>
+                    </div>
+                  </button>
+                </Reveal>
               );
             })}
           </div>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import Button from './Button';
 import QuantitySelector from './QuantitySelector';
 
@@ -10,21 +11,28 @@ export default function ProductCard({ product, onAddToCart }) {
     setQuantity(1);
   };
 
+  const detailPath = product.slug ? `/produk/${encodeURIComponent(product.slug)}` : '#';
+
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md transition p-3.5 flex flex-col justify-between">
       {/* Bagian Atas: Foto & Nama Produk */}
       <div>
-        <div className="w-full aspect-square rounded-xl overflow-hidden bg-slate-100">
+        <Link
+          to={detailPath}
+          className="block w-full aspect-square rounded-xl overflow-hidden bg-slate-100"
+        >
           <img
             src={product.image}
             alt={product.name}
             className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
           />
-        </div>
+        </Link>
 
-        <h3 className="mt-3 text-body-2 font-primary font-bold text-slate-900 line-clamp-2 min-h-[36px]">
-          {product.name}
-        </h3>
+        <Link to={detailPath} className="block">
+          <h3 className="mt-3 text-body-2 font-primary font-bold text-slate-900 hover:text-primary-400 transition line-clamp-2 min-h-[36px]">
+            {product.name}
+          </h3>
+        </Link>
       </div>
 
       {/* Bagian Bawah: Harga + Aksi Keranjang */}

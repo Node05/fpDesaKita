@@ -3,6 +3,7 @@ import hero1 from '../assets/hero1.jpg'; // sesuaikan dengan nama file gambarmu
 import hero2 from '../assets/hero2.jpg';
 import hero3 from '../assets/hero3.jpg'; // jika ada lebih dari 2 gambar, tambahkan di sini
 import Button from './ui/Button';
+import Reveal from './ui/Reveal';
 import { Link } from 'react-router-dom';
 
 
@@ -60,7 +61,7 @@ export default function Hero() {
 
       {/* Konten Hero */}
       <div className="relative z-10 max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex flex-col justify-center">
-        <div className="max-w-xl text-white">
+        <Reveal className="max-w-xl text-white">
           <h1 className="text-display-1 sm:text-display-2 md:text-display-3 font-primary font-bold leading-tight">
             Pemberdayaan UMKM Warga Desa Indonesia
           </h1>
@@ -104,7 +105,7 @@ export default function Hero() {
               </svg>
             </button>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

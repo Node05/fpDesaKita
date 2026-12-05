@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 
 export default function Footer() {
   return (
@@ -43,9 +44,9 @@ export default function Footer() {
                 </a>
               </li>
               <li>
-                <a href="#komitmen" className="hover:text-white transition">
+                <Link to="/tentang" className="hover:text-white transition">
                   Tentang DesaKita
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
