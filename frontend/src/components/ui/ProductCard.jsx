@@ -31,10 +31,10 @@ export default function ProductCard({ product, onAddToCart }) {
       <div className="mt-3">
         <div className="flex items-baseline gap-1.5">
           <span className="text-body-1 font-primary font-extrabold text-primary-400">
-            Rp {product.price.toLocaleString('id-ID')}
+            Rp {Number(product.price || 0).toLocaleString('id-ID')}
           </span>
           <span className="text-body-3 font-primary text-slate-400">
-            /{product.unit}
+            /{product.unit || 'pcs'}
           </span>
         </div>
 

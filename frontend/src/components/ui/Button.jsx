@@ -20,6 +20,9 @@ export default function Button({
                 text-body-1
                 font-bold
                 transition
+                cursor-pointer
+                disabled:opacity-60
+                disabled:cursor-not-allowed
                 ${variants[variant]}
                 ${className}`}
             {...props}

@@ -32,7 +32,7 @@ export default function AuthLayout({
         </div>
 
         {/* Bagian Kanan (Area Form) */}
-        <div className="w-full md:w-[363px] flex-1 px-6 md:px-[19px] py-[30px] flex flex-col justify-between">
+        <div className="w-full md:w-[363px] flex-1 px-6 md:px-7 py-8 flex flex-col justify-center">
           {children}
         </div>
 

@@ -1,90 +1,128 @@
 import React, { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../components/layout/AuthLayout';
 import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
-import { Link } from 'react-router-dom';
+import { loginUser, saveAuthSession } from '../../services/api';
 
-export default function Register() {
+export default function Login() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [formData, setFormData] = useState({
-    nama: '',
     email: '',
     password: '',
-    confirmPassword: '',
   });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [info, setInfo] = useState(location.state?.successMessage || '');
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+    if (error) setError('');
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log('Data Register:', formData);
+    setError('');
+    setInfo('');
+
+    try {
+      setLoading(true);
+      const data = await loginUser({
+        email: formData.email.trim(),
+        password: formData.password,
+      });
+
+      saveAuthSession({ token: data.token, user: data.user });
+      navigate('/beranda');
+    } catch (err) {
+      setError(err.message || 'Gagal masuk. Periksa kembali email dan password Anda.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <AuthLayout title="Selamat Datang!">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 w-full">
-        <p className="pt-10 text-body-1 font-primary text-black">
-          Mohon masukkan nama dan password Anda.
-        </p>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4 w-full">
+        <div>
+          <h2 className="text-xl font-primary font-bold text-primary-500">
+            Masuk ke Akun
+          </h2>
+          <p className="mt-1 text-body-2 font-primary text-slate-600">
+            Mohon masukkan email dan password Anda.
+          </p>
+        </div>
+
+        {info && (
+          <div className="text-body-3 font-primary text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2.5">
+            {info}
+          </div>
+        )}
+
+        {error && (
+          <div className="text-body-3 font-primary text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5">
+            {error}
+          </div>
+        )}
 
         <Input
-          label="Nama"
-          type="text"
-          name="nama"
-          value={formData.nama}
+          label="Email"
+          type="email"
+          name="email"
+          placeholder="contoh@email.com"
+          autoComplete="email"
+          value={formData.email}
           onChange={handleChange}
+          disabled={loading}
           required
         />
 
         {/* Field Password + Lupa Password Sejajar */}
         <div className="flex flex-col gap-1.5 w-full">
-        <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between">
             <label
-            htmlFor="password"
-            className="text-[14px] leading-[18px] font-bold text-black"
+              htmlFor="password"
+              className="text-body-2 leading-[18px] font-primary font-bold text-black"
             >
-            Password
+              Password
             </label>
-            <Link
-            to="/LupaPassword"
-            className="text-body-2 font-primary font-bold text-primary-500 hover:underline"
+            <button
+              type="button"
+              onClick={() =>
+                setInfo('Fitur reset password belum tersedia. Silakan hubungi admin desa.')
+              }
+              className="text-body-3 font-primary font-bold text-primary-500 hover:underline cursor-pointer"
             >
-            Lupa Password
-            </Link>
-        </div>
+              Lupa Password?
+            </button>
+          </div>
 
-        <Input
+          <Input
             type="password"
             name="password"
+            placeholder="Masukkan password"
+            autoComplete="current-password"
             value={formData.password}
             onChange={handleChange}
+            disabled={loading}
             required
-        />
+          />
         </div>
-        
 
-        <Input
-          label="Konfirmasi password"
-          type="password"
-          name="confirmPassword"
-          value={formData.confirmPassword}
-          onChange={handleChange}
-          required
-        />
-
-
-        {/* Tombol Daftar */}
-        <Button variant="primary" className="w-full flex items-center justify-center">
-          <Link to="/Beranda">
-            Masuk
-          </Link>
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={loading}
+          className="w-full py-2.5 mt-1 flex items-center justify-center"
+        >
+          {loading ? 'Memproses...' : 'Masuk'}
         </Button>
 
-        {/* Link ke Login */}
-        <p className="text-center text-body-2 font-primary leading-4.5 text-black mt-2">
+        {/* Link ke Register */}
+        <p className="text-center text-body-2 font-primary leading-4.5 text-black mt-1">
           Belum punya akun?{' '}
-          <Link to="/Register" className="text-primary-500 font-bold hover:underline">
+          <Link to="/register" className="text-primary-500 font-bold hover:underline">
             Daftar
           </Link>
         </p>

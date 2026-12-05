@@ -10,6 +10,9 @@ export default function Input({
   onChange,
   placeholder = '',
   required = false,
+  disabled = false,
+  autoComplete,
+  minLength,
   className = '',
 }) {
   const [showPassword, setShowPassword] = useState(false);
@@ -17,11 +20,11 @@ export default function Input({
   const inputType = isPassword ? (showPassword ? 'text' : 'password') : type;
 
   return (
-    <div className={`w-full flex flex-col gap-4 ${className}`}>
+    <div className={`w-full flex flex-col gap-1.5 ${className}`}>
       {label && (
         <label
           htmlFor={name}
-          className="text-body-2 leading-18px font-primary font-bold text-black"
+          className="text-body-2 leading-[18px] font-primary font-bold text-black"
         >
           {label}
         </label>
@@ -36,8 +39,11 @@ export default function Input({
           onChange={onChange}
           placeholder={placeholder}
           required={required}
-          className={`w-full h-32px px-3 text-[16px] font-primary text-black bg-neutral-100 border border-neutral-200 rounded-[5px] focus:outline-none focus:ring-2 focus:ring-#003C9C focus:bg-white transition ${
-            isPassword ? 'pr-9' : ''
+          disabled={disabled}
+          autoComplete={autoComplete}
+          minLength={minLength}
+          className={`w-full h-10 px-3 text-[15px] font-primary text-black bg-neutral-100 border border-neutral-200 rounded-[8px] focus:outline-none focus:ring-2 focus:ring-primary-500 focus:bg-white disabled:opacity-60 transition ${
+            isPassword ? 'pr-10' : ''
           }`}
         />
 
@@ -45,7 +51,8 @@ export default function Input({
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 focus:outline-none cursor-pointer"
+            disabled={disabled}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 focus:outline-none cursor-pointer disabled:cursor-not-allowed"
             aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
           >
             <img
