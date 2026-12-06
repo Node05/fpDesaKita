@@ -1,9 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import Navbar from '../../components/layout/Navbar';
-import SidebarMenu from '../../components/layout/Sidebar';
-import Footer from '../../components/layout/Footer';
-import { getAuthToken } from '../../services/api';
+import UserLayout from '../../components/layout/UserLayout';
 import {
   getCartItems,
   removeFromCart,
@@ -19,7 +16,6 @@ const defaultProductImage =
 
 export default function Keranjang() {
   const navigate = useNavigate();
-  const isLoggedIn = Boolean(getAuthToken());
   const [items, setItems] = useState(() => getCartItems());
   const [searchKeyword, setSearchKeyword] = useState('');
 
@@ -113,18 +109,11 @@ export default function Keranjang() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-100/70 font-primary text-neutral-500 flex flex-col">
-      <Navbar
-        isLoggedIn={isLoggedIn}
-        searchPlaceholder="Cari produk atau toko di keranjang..."
-        onSearch={setSearchKeyword}
-      />
-
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex flex-col md:flex-row gap-8 items-start">
-          <SidebarMenu />
-
-          <section className="flex-1 min-w-0 w-full">
+    <UserLayout
+      onSearch={setSearchKeyword}
+      searchPlaceholder="Cari produk atau toko di keranjang..."
+    >
+      <section className="font-primary text-neutral-500 pb-10">
             {/* Header Halaman */}
             <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-neutral-200">
               <div>
@@ -457,9 +446,7 @@ export default function Keranjang() {
                 </aside>
               </div>
             )}
-          </section>
-        </div>
-      </main>
-    </div>
+      </section>
+    </UserLayout>
   );
 }

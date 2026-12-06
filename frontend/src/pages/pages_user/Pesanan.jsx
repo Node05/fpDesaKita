@@ -1,13 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import Navbar from '../../components/layout/Navbar';
-import SidebarMenu from '../../components/layout/Sidebar';
-import Footer from '../../components/layout/Footer';
+import UserLayout from '../../components/layout/UserLayout';
 import QrisPaymentModal from '../../components/ui/QrisPaymentModal';
 import {
   cancelOrder,
   confirmOrderPayment,
-  getAuthToken,
   getOrders,
   getPaymentStatus,
 } from '../../services/api';
@@ -73,7 +70,6 @@ function formatDate(iso) {
 }
 
 export default function Pesanan() {
-  const isLoggedIn = Boolean(getAuthToken());
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -175,14 +171,8 @@ export default function Pesanan() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-100/70 font-primary text-neutral-500 flex flex-col">
-      <Navbar isLoggedIn={isLoggedIn} />
-
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex flex-col md:flex-row gap-8 items-start">
-          <SidebarMenu />
-
-          <section className="flex-1 min-w-0 w-full">
+    <UserLayout>
+      <section className="font-primary text-neutral-500 pb-10">
             <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-neutral-200">
               <div>
                 <h1 className="text-2xl sm:text-heading-3 font-bold text-primary-500 tracking-tight">
@@ -388,9 +378,7 @@ export default function Pesanan() {
                 })}
               </div>
             )}
-          </section>
-        </div>
-      </main>
+      </section>
 
       <QrisPaymentModal
         isOpen={Boolean(activeQrisOrder)}
@@ -399,6 +387,6 @@ export default function Pesanan() {
         onConfirmPaid={handleConfirmPaidFromModal}
         onClose={() => setActiveQrisOrder(null)}
       />
-    </div>
+    </UserLayout>
   );
 }

@@ -6,6 +6,7 @@ import Pagination from '../../components/ui/Pagination';
 import hero1 from '../../assets/hero1.jpg';
 import hero2 from '../../assets/hero2.jpg';
 import hero3 from '../../assets/hero3.jpg';
+import imgsale from '../../assets/img-sale.jpg';
 import { getProducts } from '../../services/api';
 import { addToCart } from '../../services/cart';
 
@@ -23,7 +24,7 @@ const BANNER_SLIDES = [
   },
   {
     id: 'promo-desember',
-    image: hero2,
+    image: imgsale,
     overlay: 'bg-gradient-to-r from-[#12372A]/90 via-[#12372A]/75 to-[#08244B]/45',
     eyebrow: 'Promo Spesial Akhir Tahun',
     title: 'Hemat Rp 15.000 untuk Semua Produk UMKM Desa',

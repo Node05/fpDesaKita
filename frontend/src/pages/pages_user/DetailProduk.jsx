@@ -82,7 +82,7 @@ export default function DetailProduk() {
 
   return (
     <div className="min-h-screen bg-white font-primary text-neutral-500 flex flex-col">
-      <Navbar isLoggedIn={isLoggedIn} />
+      <Navbar isLoggedIn={true} />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-10">
         {/* Bar Atas: Kembali + Breadcrumb */}

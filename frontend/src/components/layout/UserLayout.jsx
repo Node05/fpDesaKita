@@ -2,12 +2,17 @@ import React from 'react';
 import Navbar from './Navbar';
 import SidebarMenu from './Sidebar';
 
-export default function UserLayout({ banner, onSearch, children }) {
+export default function UserLayout({
+  banner,
+  onSearch,
+  searchPlaceholder = 'Cari beras organik, jagung pipil, bibit kacang...',
+  children,
+}) {
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
       <Navbar
         isLoggedIn={true}
-        searchPlaceholder="Cari nasi uduk, roti panggang..."
+        searchPlaceholder={searchPlaceholder}
         onSearch={onSearch}
       />
 

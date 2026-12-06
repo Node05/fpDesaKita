@@ -178,7 +178,7 @@ export default function Pembayaran() {
 
   return (
     <div className="min-h-screen bg-neutral-100/70 font-primary text-neutral-500 flex flex-col">
-      <Navbar isLoggedIn={isLoggedIn} />
+      <Navbar isLoggedIn={true} />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-10">
         {/* Bar Atas: Kembali + Judul */}
