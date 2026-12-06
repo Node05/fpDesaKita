@@ -23,6 +23,8 @@ async function getActiveUmkm(req, res) {
         u.address,
         u.village,
         u.district,
+        u.latitude,
+        u.longitude,
         u.logo_path,
         uc.contact_value AS phone
       FROM umkm u
@@ -59,6 +61,8 @@ async function getUmkmBySlug(req, res) {
         u.address,
         u.village,
         u.district,
+        u.latitude,
+        u.longitude,
         u.logo_path,
         u.created_at,
         usr.name AS owner_name,

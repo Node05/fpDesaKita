@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import Button from '../ui/Button';
 import SearchBar from '../ui/SearchBar';
-import logoDesaKita from '../../assets/desakitalogo.png';
+import logoDesaKita from '../../assets/icons/desakita-logo.svg';
 import { Link } from 'react-router-dom';
 
 export default function Navbar({
@@ -36,7 +36,7 @@ export default function Navbar({
             <img
               src={logoDesaKita}
               alt="DesaKita"
-              className="h-20 md:h-24 -my-4 w-auto object-contain"
+              className="h-9 md:h-11 w-auto object-contain"
             />
           </Link>
 

@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../components/layout/AuthLayout';
 import Input from '../../components/ui/Input';
-import Button from '../../components/ui/Button';
 import { loginUser, saveAuthSession } from '../../services/api';
 
 export default function Login() {
@@ -43,25 +42,28 @@ export default function Login() {
   };
 
   return (
-    <AuthLayout title="Selamat Datang!">
+    <AuthLayout
+      title="Selamat Datang Kembali"
+      subtitle="Masuk untuk menjelajahi katalog komoditas panen dan produk UMKM desa."
+    >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 w-full">
-        <div>
-          <h2 className="text-xl font-primary font-bold text-primary-500">
+        <div className="mb-1">
+          <h2 className="text-2xl font-primary font-bold text-primary-500 tracking-tight">
             Masuk ke Akun
           </h2>
-          <p className="mt-1 text-body-2 font-primary text-slate-600">
-            Mohon masukkan email dan password Anda.
+          <p className="mt-1 text-body-2 font-primary text-neutral-400">
+            Masukkan email dan password yang sudah terdaftar.
           </p>
         </div>
 
         {info && (
-          <div className="text-body-3 font-primary text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2.5">
+          <div className="text-body-3 font-primary text-tertiary-400 bg-tertiary-100/35 border border-tertiary-200 rounded-lg px-3.5 py-2.5">
             {info}
           </div>
         )}
 
         {error && (
-          <div className="text-body-3 font-primary text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5">
+          <div className="text-body-3 font-primary text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">
             {error}
           </div>
         )}
@@ -83,7 +85,7 @@ export default function Login() {
           <div className="flex items-center justify-between">
             <label
               htmlFor="password"
-              className="text-body-2 leading-[18px] font-primary font-bold text-black"
+              className="text-body-2 leading-[18px] font-primary font-semibold text-neutral-500"
             >
               Password
             </label>
@@ -92,9 +94,9 @@ export default function Login() {
               onClick={() =>
                 setInfo('Fitur reset password belum tersedia. Silakan hubungi admin desa.')
               }
-              className="text-body-3 font-primary font-bold text-primary-500 hover:underline cursor-pointer"
+              className="text-body-3 font-primary font-semibold text-primary-400 hover:text-primary-500 hover:underline cursor-pointer"
             >
-              Lupa Password?
+              Lupa password?
             </button>
           </div>
 
@@ -110,20 +112,19 @@ export default function Login() {
           />
         </div>
 
-        <Button
+        <button
           type="submit"
-          variant="primary"
           disabled={loading}
-          className="w-full py-2.5 mt-1 flex items-center justify-center"
+          className="w-full h-11 mt-2 rounded-lg bg-primary-400 hover:bg-primary-500 disabled:opacity-60 text-white font-primary font-bold text-body-2 transition cursor-pointer disabled:cursor-not-allowed"
         >
           {loading ? 'Memproses...' : 'Masuk'}
-        </Button>
+        </button>
 
         {/* Link ke Register */}
-        <p className="text-center text-body-2 font-primary leading-4.5 text-black mt-1">
+        <p className="text-center text-body-2 font-primary text-neutral-400 mt-2">
           Belum punya akun?{' '}
-          <Link to="/register" className="text-primary-500 font-bold hover:underline">
-            Daftar
+          <Link to="/register" className="text-primary-400 hover:text-primary-500 font-bold hover:underline">
+            Daftar sekarang
           </Link>
         </p>
       </form>

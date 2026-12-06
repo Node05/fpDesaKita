@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
-import node5Logo from '../assets/node5logo.png';
+import Reveal from '../components/ui/Reveal';
+import node5Logo from '../assets/Node5.png';
 
 // Lengkapi nama, peran, deskripsi, atau tambahkan URL/import foto anggota tim Node5 di sini
 const node5Team = [
@@ -104,7 +105,7 @@ export default function TentangDesaKita() {
         {/* Hero Editorial Split */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 md:pt-20 md:pb-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-            <div className="lg:col-span-7">
+            <Reveal className="lg:col-span-7">
               <p className="text-body-2 font-bold text-tertiary-300 tracking-wide">
                 Tentang DesaKita
               </p>
@@ -149,17 +150,15 @@ export default function TentangDesaKita() {
                   Pertanyaan Umum (FAQ)
                 </a>
               </div>
-            </div>
+            </Reveal>
 
-            <div className="lg:col-span-5">
-              <div className="overflow-hidden rounded-2xl bg-neutral-100 border border-neutral-200">
-                <img
-                  src={node5Logo}
-                  alt="Produk dan aktivitas UMKM DesaKita"
-                  className="w-full aspect-[4/3] object-cover"
-                />
-              </div>
-            </div>
+            <Reveal delay={150} className="lg:col-span-5 flex items-center justify-center">
+              <img
+                src={node5Logo}
+                alt="Logo Tim Development Node5"
+                className="w-full max-w-sm h-auto object-contain"
+              />
+            </Reveal>
           </div>
         </section>
 
@@ -167,16 +166,16 @@ export default function TentangDesaKita() {
         <section className="w-full bg-neutral-100/70 border-y border-neutral-200 py-16 md:py-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
-              <div className="lg:col-span-4">
+              <Reveal className="lg:col-span-4">
                 <h2 className="text-2xl sm:text-heading-3 font-bold text-primary-500 tracking-tight">
                   Tim Development Node5
                 </h2>
                 <p className="mt-2 text-body-2 text-neutral-400 leading-relaxed">
                   Tim di balik perancangan, desain, dan pengembangan DesaKita.
                 </p>
-              </div>
+              </Reveal>
 
-              <div className="lg:col-span-8 space-y-4 text-body-1 text-neutral-400 leading-relaxed">
+              <Reveal delay={100} className="lg:col-span-8 space-y-4 text-body-1 text-neutral-400 leading-relaxed">
                 <p>
                   Proyek ini lahir dari kebutuhan sederhana: banyak produk unggulan desa
                   punya kualitas bagus, tapi belum punya ruang digital yang rapi untuk
@@ -189,13 +188,13 @@ export default function TentangDesaKita() {
                   antarmuka, struktur basis data, hingga integrasi layanan backend.
                   Kamu bisa menambahkan cerita atau detail proyek lainnya di bagian ini.
                 </p>
-              </div>
+              </Reveal>
             </div>
 
             {/* Daftar Anggota Tim */}
             <div className="mt-12 pt-10 border-t border-neutral-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
               {node5Team.map((member, idx) => (
-                <div key={idx} className="flex flex-col">
+                <Reveal key={idx} delay={idx * 80} className="flex flex-col">
                   <div className="w-full aspect-[4/3] rounded-xl bg-white border border-neutral-200 overflow-hidden flex items-center justify-center text-neutral-300 text-body-2 font-semibold">
                     {member.photo ? (
                       <img
@@ -217,7 +216,7 @@ export default function TentangDesaKita() {
                   <p className="mt-1.5 text-body-3 text-neutral-400 leading-relaxed">
                     {member.note}
                   </p>
-                </div>
+                </Reveal>
               ))}
             </div>
           </div>
@@ -227,7 +226,7 @@ export default function TentangDesaKita() {
         <section id="faq" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
             {/* Kolom Kiri Sticky */}
-            <div className="lg:col-span-4 lg:sticky lg:top-28">
+            <Reveal className="lg:col-span-4 lg:sticky lg:top-28">
               <h2 className="text-2xl sm:text-heading-3 font-bold text-primary-500 tracking-tight">
                 Pertanyaan Umum
               </h2>
@@ -259,10 +258,10 @@ export default function TentangDesaKita() {
                   );
                 })}
               </div>
-            </div>
+            </Reveal>
 
             {/* Kolom Kanan: Daftar Pertanyaan */}
-            <div className="lg:col-span-8 divide-y divide-neutral-200 border-t border-b border-neutral-200">
+            <Reveal delay={120} className="lg:col-span-8 divide-y divide-neutral-200 border-t border-b border-neutral-200">
               {filteredFaqs.map((item, index) => {
                 const isOpen = openIndex === index;
                 return (
@@ -277,40 +276,38 @@ export default function TentangDesaKita() {
                         {item.question}
                       </span>
 
-                      <span className="shrink-0 text-neutral-400 group-hover:text-primary-400 transition">
-                        {isOpen ? (
-                          <svg
-                            className="w-5 h-5"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            viewBox="0 0 24 24"
-                          >
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14" />
-                          </svg>
-                        ) : (
-                          <svg
-                            className="w-5 h-5"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            viewBox="0 0 24 24"
-                          >
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14m7-7H5" />
-                          </svg>
-                        )}
+                      <span
+                        className={`shrink-0 text-neutral-400 group-hover:text-primary-400 transition-transform duration-300 ${
+                          isOpen ? 'rotate-45' : 'rotate-0'
+                        }`}
+                      >
+                        <svg
+                          className="w-5 h-5"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          viewBox="0 0 24 24"
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14m7-7H5" />
+                        </svg>
                       </span>
                     </button>
 
-                    {isOpen && (
-                      <div className="pb-5 pr-8 text-body-2 text-neutral-400 leading-relaxed">
-                        {item.answer}
+                    <div
+                      className={`grid transition-all duration-300 ease-out ${
+                        isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <p className="pb-5 pr-8 text-body-2 text-neutral-400 leading-relaxed">
+                          {item.answer}
+                        </p>
                       </div>
-                    )}
+                    </div>
                   </div>
                 );
               })}
-            </div>
+            </Reveal>
           </div>
         </section>
       </main>

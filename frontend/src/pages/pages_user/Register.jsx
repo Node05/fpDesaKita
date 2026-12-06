@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../components/layout/AuthLayout';
 import Input from '../../components/ui/Input';
-import Button from '../../components/ui/Button';
 import { registerUser } from '../../services/api';
 
 export default function Register() {
@@ -56,19 +55,22 @@ export default function Register() {
   };
 
   return (
-    <AuthLayout title="Selamat Datang!">
+    <AuthLayout
+      title="Mulai Bersama DesaKita"
+      subtitle="Daftar sekali untuk belanja produk lokal desa, dan kamu juga bisa buka toko UMKM kapan saja lewat pengaturan profil."
+    >
       <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 w-full">
-        <div>
-          <h2 className="text-xl font-primary font-bold text-primary-500">
+        <div className="mb-1">
+          <h2 className="text-2xl font-primary font-bold text-primary-500 tracking-tight">
             Buat Akun Baru
           </h2>
-          <p className="mt-1 text-body-2 font-primary text-slate-600">
-            Mohon masukkan nama, email, dan password Anda.
+          <p className="mt-1 text-body-2 font-primary text-neutral-400">
+            Lengkapi data di bawah ini untuk mendaftar.
           </p>
         </div>
 
         {error && (
-          <div className="text-body-3 font-primary text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5">
+          <div className="text-body-3 font-primary text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">
             {error}
           </div>
         )}
@@ -123,20 +125,19 @@ export default function Register() {
           required
         />
 
-        <Button
+        <button
           type="submit"
-          variant="primary"
           disabled={loading}
-          className="w-full py-2.5 mt-1 flex items-center justify-center"
+          className="w-full h-11 mt-2 rounded-lg bg-primary-400 hover:bg-primary-500 disabled:opacity-60 text-white font-primary font-bold text-body-2 transition cursor-pointer disabled:cursor-not-allowed"
         >
           {loading ? 'Mendaftarkan...' : 'Daftar'}
-        </Button>
+        </button>
 
         {/* Link ke Login */}
-        <p className="text-center text-body-2 font-primary leading-4.5 text-black mt-1">
+        <p className="text-center text-body-2 font-primary text-neutral-400 mt-2">
           Sudah punya akun?{' '}
-          <Link to="/login" className="text-primary-500 font-bold hover:underline">
-            Login
+          <Link to="/login" className="text-primary-400 hover:text-primary-500 font-bold hover:underline">
+            Masuk di sini
           </Link>
         </p>
       </form>

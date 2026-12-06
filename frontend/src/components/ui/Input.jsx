@@ -24,7 +24,7 @@ export default function Input({
       {label && (
         <label
           htmlFor={name}
-          className="text-body-2 leading-[18px] font-primary font-bold text-black"
+          className="text-body-2 leading-[18px] font-primary font-semibold text-neutral-500"
         >
           {label}
         </label>
@@ -42,8 +42,8 @@ export default function Input({
           disabled={disabled}
           autoComplete={autoComplete}
           minLength={minLength}
-          className={`w-full h-10 px-3 text-[15px] font-primary text-black bg-neutral-100 border border-neutral-200 rounded-[8px] focus:outline-none focus:ring-2 focus:ring-primary-500 focus:bg-white disabled:opacity-60 transition ${
-            isPassword ? 'pr-10' : ''
+          className={`w-full h-11 px-3.5 text-body-2 font-primary text-neutral-500 placeholder:text-neutral-300 bg-white border border-neutral-200 rounded-lg hover:border-neutral-300 focus:outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100 disabled:bg-neutral-100 disabled:opacity-70 transition ${
+            isPassword ? 'pr-11' : ''
           }`}
         />
 
@@ -52,7 +52,7 @@ export default function Input({
             type="button"
             onClick={() => setShowPassword(!showPassword)}
             disabled={disabled}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 focus:outline-none cursor-pointer disabled:cursor-not-allowed"
+            className="absolute right-3 top-1/2 -translate-y-1/2 opacity-65 hover:opacity-100 focus:outline-none cursor-pointer disabled:cursor-not-allowed transition"
             aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
           >
             <img

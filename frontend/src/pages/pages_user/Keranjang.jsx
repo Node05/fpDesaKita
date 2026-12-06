@@ -80,9 +80,7 @@ export default function Keranjang() {
 
   const handleCheckout = () => {
     if (totalSelectedProducts === 0) return;
-    alert(
-      `Melanjutkan pembayaran untuk ${totalSelectedProducts} produk (Total Rp ${totalAmount.toLocaleString('id-ID')}).`
-    );
+    navigate('/pembayaran');
   };
 
   // Banner Atas: Judul "Keranjang" + Search Bar "Cari toko..." sesuai desain Figma

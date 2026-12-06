@@ -90,3 +90,9 @@ export function setAllCartSelected(selected) {
   saveCartItems(items);
   return items;
 }
+
+export function clearCheckedOutItems() {
+  const remaining = getCartItems().filter((item) => item.selected === false);
+  saveCartItems(remaining);
+  return remaining;
+}
