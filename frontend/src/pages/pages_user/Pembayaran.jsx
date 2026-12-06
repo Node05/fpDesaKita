@@ -2,8 +2,16 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Footer from '../../components/layout/Footer';
-import { getAuthToken, getStoredUser } from '../../services/api';
+import {
+  confirmOrderPayment,
+  createPaymentCheckout,
+  getAuthToken,
+  getPaymentStatus,
+  getStoredUser,
+} from '../../services/api';
 import { clearCheckedOutItems, getCartItems } from '../../services/cart';
+import { saveRecentOrderCode } from '../../services/payment';
+import QrisPaymentModal from '../../components/ui/QrisPaymentModal';
 
 const defaultProductImage =
   'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=300&q=80';
@@ -22,26 +30,6 @@ const shippingOptions = [
     estimate: 'Estimasi tiba 1–2 hari',
     description: 'Prioritas untuk produk segar dan muatan paket besar.',
     price: 30000,
-  },
-];
-
-const vaBanks = ['BRI', 'Mandiri', 'BCA', 'BNI'];
-
-const paymentMethods = [
-  {
-    id: 'va',
-    name: 'Transfer Virtual Account (VA)',
-    description: 'Verifikasi otomatis melalui bank BRI, Mandiri, BCA, atau BNI.',
-  },
-  {
-    id: 'qris',
-    name: 'QRIS',
-    description: 'Scan satu kode QR dari aplikasi m-banking atau e-wallet mana saja.',
-  },
-  {
-    id: 'cod',
-    name: 'Bayar Tunai / Agen BUMDes',
-    description: 'Bayar langsung saat paket diterima atau melalui agen BUMDes terdekat.',
   },
 ];
 
@@ -65,14 +53,17 @@ export default function Pembayaran() {
   const [editingAddress, setEditingAddress] = useState(false);
 
   const [selectedShipping, setSelectedShipping] = useState('reguler');
-  const [selectedPayment, setSelectedPayment] = useState('va');
-  const [selectedBank, setSelectedBank] = useState('BRI');
 
   const [voucherInput, setVoucherInput] = useState('');
   const [appliedVoucher, setAppliedVoucher] = useState(null);
   const [voucherError, setVoucherError] = useState('');
 
   const [orderResult, setOrderResult] = useState(null);
+  const [qrisModalOpen, setQrisModalOpen] = useState(false);
+  const [confirmingPaid, setConfirmingPaid] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [payError, setPayError] = useState('');
+  const [checkingStatus, setCheckingStatus] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -104,31 +95,83 @@ export default function Pembayaran() {
     const code = voucherInput.trim().toUpperCase();
     if (!code) return;
 
-    if (code === 'DESAKITA' || code === 'DESABERKAH15K') {
+    if (code === 'DESAKITA' || code === 'DESABERKAH15K' || code === 'DESEMBERCERIA') {
       setAppliedVoucher({ code, amount: 15000 });
       setVoucherInput('');
     } else {
-      setVoucherError('Kode voucher tidak ditemukan. Coba gunakan DESAKITA.');
+      setVoucherError('Kode voucher tidak ditemukan. Coba gunakan DESEMBERCERIA atau DESAKITA.');
     }
   };
 
-  const handlePayNow = () => {
-    if (cartItems.length === 0) return;
+  const handlePayNow = async () => {
+    if (cartItems.length === 0 || submitting) return;
+    setPayError('');
 
-    const orderCode = `DK-${Date.now().toString().slice(-6)}`;
-    const methodLabel =
-      selectedPayment === 'va'
-        ? `Virtual Account ${selectedBank}`
-        : paymentMethods.find((m) => m.id === selectedPayment)?.name;
+    try {
+      setSubmitting(true);
+      const data = await createPaymentCheckout({
+        items: cartItems.map((item) => ({
+          id: item.id,
+          quantity: item.quantity,
+        })),
+        address,
+        shippingMethod: selectedShipping,
+        voucherCode: appliedVoucher?.code || '',
+      });
 
-    clearCheckedOutItems();
-    setOrderResult({
-      orderCode,
-      methodLabel,
-      grandTotal,
-      recipient: address.recipient,
-    });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+      saveRecentOrderCode(data.orderCode);
+      clearCheckedOutItems();
+
+      setOrderResult({
+        orderCode: data.orderCode,
+        methodLabel: 'QRIS DesaKita',
+        grandTotal: data.grandTotal,
+        shippingCost: data.shippingCost,
+        discountAmount: data.discountAmount,
+        recipient: address.recipient,
+        paymentStatus: data.paymentStatus || 'pending',
+        createdAt: data.createdAt,
+        expiresAt: data.expiresAt,
+        items: data.items || [],
+      });
+      setQrisModalOpen(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      setPayError(err.message || 'Gagal memulai pembayaran. Silakan coba beberapa saat lagi.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleConfirmPaid = async () => {
+    if (!orderResult?.orderCode || confirmingPaid) return;
+    try {
+      setConfirmingPaid(true);
+      const res = await confirmOrderPayment(orderResult.orderCode);
+      setOrderResult((prev) =>
+        prev ? { ...prev, paymentStatus: res.payment_status || 'verifying' } : prev
+      );
+      setQrisModalOpen(false);
+    } catch (err) {
+      setPayError(err.message || 'Gagal mengonfirmasi pembayaran.');
+    } finally {
+      setConfirmingPaid(false);
+    }
+  };
+
+  const handleRefreshStatus = async () => {
+    if (!orderResult?.orderCode || checkingStatus) return;
+    try {
+      setCheckingStatus(true);
+      const data = await getPaymentStatus(orderResult.orderCode);
+      setOrderResult((prev) =>
+        prev ? { ...prev, paymentStatus: data.payment_status } : prev
+      );
+    } catch {
+      // Abaikan jika gagal sementara
+    } finally {
+      setCheckingStatus(false);
+    }
   };
 
   const isLoggedIn = Boolean(getAuthToken());
@@ -167,27 +210,55 @@ export default function Pembayaran() {
           </div>
         </div>
 
-        {/* Tampilan Konfirmasi Berhasil */}
+        {/* Tampilan Konfirmasi Pesanan */}
         {orderResult ? (
           <div className="mt-10 max-w-xl mx-auto bg-white rounded-2xl border border-neutral-200 p-7 sm:p-9 text-center">
-            <div className="w-12 h-12 mx-auto rounded-full bg-tertiary-100/60 text-tertiary-400 flex items-center justify-center">
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                viewBox="0 0 24 24"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-              </svg>
+            <div
+              className={`w-12 h-12 mx-auto rounded-full flex items-center justify-center ${
+                orderResult.paymentStatus === 'paid'
+                  ? 'bg-tertiary-100/60 text-tertiary-400'
+                  : orderResult.paymentStatus === 'failed' ||
+                    orderResult.paymentStatus === 'expired'
+                  ? 'bg-red-50 text-red-600'
+                  : 'bg-amber-50 text-amber-600'
+              }`}
+            >
+              {orderResult.paymentStatus === 'paid' ? (
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                </svg>
+              ) : orderResult.paymentStatus === 'failed' ||
+                orderResult.paymentStatus === 'expired' ? (
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+              ) : (
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6l4 2m6-2a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z" />
+                </svg>
+              )}
             </div>
 
             <h2 className="mt-4 text-2xl font-bold text-primary-500">
-              Pesanan Berhasil Dibuat
+              {orderResult.paymentStatus === 'paid'
+                ? 'Pembayaran Berhasil'
+                : orderResult.paymentStatus === 'verifying'
+                ? 'Menunggu Verifikasi DesaKita'
+                : orderResult.paymentStatus === 'failed'
+                ? 'Pembayaran Belum Berhasil'
+                : orderResult.paymentStatus === 'expired'
+                ? 'Batas Pembayaran Berakhir'
+                : 'Menunggu Pembayaran'}
             </h2>
             <p className="mt-2 text-body-2 text-neutral-400">
-              Terima kasih, {orderResult.recipient}. Pesanan Anda telah dicatat dan
-              siap diproses oleh UMKM terkait.
+              {orderResult.paymentStatus === 'paid'
+                ? `Terima kasih, ${orderResult.recipient}. Pembayaran Anda telah dikonfirmasi dan pesanan siap diproses UMKM.`
+                : orderResult.paymentStatus === 'verifying'
+                ? `Terima kasih, ${orderResult.recipient}. Konfirmasi pembayaran QRIS Anda sudah kami terima dan sedang dicek tim DesaKita (verifikasi rutin setiap hari). Dana ditahan aman dan diteruskan ke penjual setelah barang diterima.`
+                : orderResult.paymentStatus === 'failed' ||
+                  orderResult.paymentStatus === 'expired'
+                ? 'Pembayaran belum selesai atau dibatalkan. Anda dapat memantau riwayat transaksi di menu Pesanan.'
+                : `Pesanan atas nama ${orderResult.recipient} telah dibuat. Scan QRIS DesaKita untuk menyelesaikan pembayaran.`}
             </p>
 
             <div className="mt-6 py-4 border-y border-neutral-200 text-left space-y-2 text-body-2">
@@ -197,7 +268,32 @@ export default function Pembayaran() {
               </div>
               <div className="flex justify-between">
                 <span className="text-neutral-400">Metode Pembayaran</span>
-                <span className="font-semibold text-neutral-500">{orderResult.methodLabel}</span>
+                <span className="font-semibold text-neutral-500">QRIS DesaKita</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-neutral-400">Status Pembayaran</span>
+                <span
+                  className={`font-bold ${
+                    orderResult.paymentStatus === 'paid'
+                      ? 'text-tertiary-300'
+                      : orderResult.paymentStatus === 'verifying'
+                      ? 'text-primary-400'
+                      : orderResult.paymentStatus === 'failed' ||
+                        orderResult.paymentStatus === 'expired'
+                      ? 'text-red-600'
+                      : 'text-amber-600'
+                  }`}
+                >
+                  {orderResult.paymentStatus === 'paid'
+                    ? 'Lunas'
+                    : orderResult.paymentStatus === 'verifying'
+                    ? 'Menunggu Verifikasi'
+                    : orderResult.paymentStatus === 'expired'
+                    ? 'Kedaluwarsa'
+                    : orderResult.paymentStatus === 'failed'
+                    ? 'Gagal'
+                    : 'Menunggu Pembayaran'}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-neutral-400">Total Tagihan</span>
@@ -208,17 +304,37 @@ export default function Pembayaran() {
             </div>
 
             <div className="mt-7 flex flex-wrap justify-center gap-3">
+              {orderResult.paymentStatus === 'pending' && (
+                <button
+                  type="button"
+                  onClick={() => setQrisModalOpen(true)}
+                  className="px-5 py-2.5 rounded-lg bg-tertiary-300 hover:bg-tertiary-400 text-white text-body-2 font-bold transition cursor-pointer"
+                >
+                  Tampilkan QRIS
+                </button>
+              )}
+              {(orderResult.paymentStatus === 'pending' ||
+                orderResult.paymentStatus === 'verifying') && (
+                <button
+                  type="button"
+                  onClick={handleRefreshStatus}
+                  disabled={checkingStatus}
+                  className="px-5 py-2.5 rounded-lg border border-primary-400 text-primary-400 hover:bg-neutral-100 text-body-2 font-bold transition cursor-pointer disabled:opacity-60"
+                >
+                  {checkingStatus ? 'Mengecek...' : 'Cek Status'}
+                </button>
+              )}
+              <Link
+                to="/pesanan"
+                className="px-5 py-2.5 rounded-lg border border-neutral-300 text-neutral-500 hover:bg-neutral-100 text-body-2 font-bold transition"
+              >
+                Lihat Pesanan Saya
+              </Link>
               <Link
                 to="/beranda"
                 className="px-6 py-2.5 rounded-lg bg-primary-400 hover:bg-primary-500 text-white text-body-2 font-bold transition"
               >
                 Kembali Belanja
-              </Link>
-              <Link
-                to="/toko"
-                className="px-6 py-2.5 rounded-lg border border-neutral-200 hover:border-primary-400 text-neutral-500 hover:text-primary-400 text-body-2 font-semibold transition"
-              >
-                Lihat Daftar Toko
               </Link>
             </div>
           </div>
@@ -460,70 +576,27 @@ export default function Pembayaran() {
                     Metode Pembayaran
                   </h2>
                   <p className="text-body-3 text-neutral-400 mt-0.5">
-                    Pilih metode pembayaran yang paling nyaman untuk Anda.
+                    Pembayaran ditampung sementara di Rekening Bersama DesaKita untuk keamanan transaksi.
                   </p>
                 </div>
 
-                <div className="mt-4 space-y-3">
-                  {paymentMethods.map((method) => {
-                    const active = selectedPayment === method.id;
-                    return (
-                      <div
-                        key={method.id}
-                        className={`rounded-xl border transition ${
-                          active
-                            ? 'border-primary-400 bg-primary-100/15'
-                            : 'border-neutral-200 hover:border-neutral-300 bg-white'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setSelectedPayment(method.id)}
-                          className="w-full p-4 flex items-start gap-3 text-left cursor-pointer"
-                        >
-                          <span
-                            className={`mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
-                              active ? 'border-primary-400' : 'border-neutral-300'
-                            }`}
-                          >
-                            {active && (
-                              <span className="w-2 h-2 rounded-full bg-primary-400" />
-                            )}
-                          </span>
-                          <div>
-                            <p className="text-body-2 font-bold text-neutral-500">
-                              {method.name}
-                            </p>
-                            <p className="text-body-3 text-neutral-400 mt-0.5">
-                              {method.description}
-                            </p>
-                          </div>
-                        </button>
-
-                        {method.id === 'va' && active && (
-                          <div className="px-4 pb-4 pt-1 pl-11 grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            {vaBanks.map((bank) => {
-                              const bankActive = selectedBank === bank;
-                              return (
-                                <button
-                                  key={bank}
-                                  type="button"
-                                  onClick={() => setSelectedBank(bank)}
-                                  className={`h-9 rounded-lg border text-body-3 font-bold transition cursor-pointer ${
-                                    bankActive
-                                      ? 'border-primary-400 bg-primary-400 text-white'
-                                      : 'border-neutral-200 bg-white text-neutral-500 hover:border-primary-300'
-                                  }`}
-                                >
-                                  {bank}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                <div className="mt-4 rounded-xl border border-primary-400 bg-primary-100/15 p-4 flex items-start gap-3">
+                  <span className="mt-0.5 w-4 h-4 rounded-full border border-primary-400 flex items-center justify-center shrink-0">
+                    <span className="w-2 h-2 rounded-full bg-primary-400" />
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-body-2 font-bold text-primary-500">
+                        QRIS DesaKita
+                      </p>
+                      <span className="text-xs font-bold text-tertiary-400">
+                        Rekening Bersama
+                      </span>
+                    </div>
+                    <p className="text-body-3 text-neutral-400 mt-1 leading-relaxed">
+                      Scan QRIS dari semua aplikasi m-banking &amp; e-wallet (BCA, BRI, Mandiri, BNI, GoPay, OVO, DANA). Pembayaran dicek setiap hari oleh tim DesaKita dan baru diteruskan ke rekening penjual setelah pesanan Anda terima.
+                    </p>
+                  </div>
                 </div>
               </section>
             </div>
@@ -547,7 +620,7 @@ export default function Pembayaran() {
                       setVoucherInput(e.target.value);
                       if (voucherError) setVoucherError('');
                     }}
-                    placeholder="Contoh: DESAKITA"
+                    placeholder="Contoh: DESEMBERCERIA"
                     className="flex-1 min-w-0 h-10 px-3 rounded-lg border border-neutral-200 text-body-3 font-primary focus:outline-none focus:border-primary-400"
                   />
                   <button
@@ -620,12 +693,22 @@ export default function Pembayaran() {
                 </p>
               </div>
 
+              {payError && (
+                <div className="mt-4 text-body-3 font-primary text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">
+                  {payError}
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={handlePayNow}
-                className="mt-6 w-full h-11 rounded-lg bg-primary-400 hover:bg-primary-500 text-white font-primary font-bold text-body-2 transition cursor-pointer"
+                disabled={submitting}
+                className="mt-6 w-full h-11 rounded-lg bg-primary-400 hover:bg-primary-500 disabled:opacity-70 text-white font-primary font-bold text-body-2 transition cursor-pointer disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
               >
-                Bayar Sekarang
+                {submitting && (
+                  <span className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+                )}
+                <span>{submitting ? 'Menyiapkan pembayaran...' : 'Bayar Sekarang'}</span>
               </button>
 
               <p className="mt-4 text-body-3 text-neutral-400 leading-relaxed">
@@ -636,6 +719,14 @@ export default function Pembayaran() {
           </div>
         )}
       </main>
+
+      <QrisPaymentModal
+        isOpen={qrisModalOpen}
+        order={orderResult}
+        confirming={confirmingPaid}
+        onConfirmPaid={handleConfirmPaid}
+        onClose={() => setQrisModalOpen(false)}
+      />
 
       <Footer />
     </div>

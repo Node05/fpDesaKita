@@ -91,6 +91,21 @@ export function setAllCartSelected(selected) {
   return items;
 }
 
+export function setStoreCartSelected(umkmKey, selected) {
+  const items = getCartItems().map((item) => {
+    const key = String(item.umkm_id || item.umkm_name);
+    return key === String(umkmKey) ? { ...item, selected } : item;
+  });
+  saveCartItems(items);
+  return items;
+}
+
+export function removeSelectedCartItems() {
+  const remaining = getCartItems().filter((item) => item.selected === false);
+  saveCartItems(remaining);
+  return remaining;
+}
+
 export function clearCheckedOutItems() {
   const remaining = getCartItems().filter((item) => item.selected === false);
   saveCartItems(remaining);

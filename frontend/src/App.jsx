@@ -9,6 +9,7 @@ import Toko from './pages/pages_user/Toko';
 import DetailToko from './pages/pages_user/DetailToko';
 import Keranjang from './pages/pages_user/Keranjang';
 import Pembayaran from './pages/pages_user/Pembayaran';
+import Pesanan from './pages/pages_user/Pesanan';
 import Profil from './pages/pages_user/Profil';
 import Pengaturan from './pages/pages_user/Pengaturan';
 
@@ -26,6 +27,7 @@ export default function App() {
         <Route path="/toko/:slug" element={<DetailToko />} />
         <Route path="/keranjang" element={<Keranjang />} />
         <Route path="/pembayaran" element={<Pembayaran />} />
+        <Route path="/pesanan" element={<Pesanan />} />
         <Route path="/profil" element={<Profil />} />
         <Route path="/pengaturan" element={<Pengaturan />} />
       </Routes>

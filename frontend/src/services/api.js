@@ -85,3 +85,29 @@ export const getProducts = (params = {}) => {
 
 export const getProductBySlug = (slug) =>
   apiRequest(`/api/products/${encodeURIComponent(slug)}`);
+
+// Payments (Midtrans Snap)
+export const createPaymentCheckout = (payload) =>
+  apiRequest('/api/payments/checkout', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const confirmOrderPayment = (orderCode) =>
+  apiRequest(`/api/payments/orders/${encodeURIComponent(orderCode)}/confirm`, {
+    method: 'POST',
+  });
+
+export const getPaymentStatus = (orderCode) =>
+  apiRequest(`/api/payments/status/${encodeURIComponent(orderCode)}`);
+
+export const getOrders = (codes = []) => {
+  const query =
+    codes.length > 0 ? `?codes=${encodeURIComponent(codes.join(','))}` : '';
+  return apiRequest(`/api/payments/orders${query}`);
+};
+
+export const cancelOrder = (orderCode) =>
+  apiRequest(`/api/payments/orders/${encodeURIComponent(orderCode)}/cancel`, {
+    method: 'POST',
+  });

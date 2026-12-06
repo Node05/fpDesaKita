@@ -6,6 +6,7 @@ const SidebarMenu = () => {
     { label: 'Beranda', path: '/beranda' },
     { label: 'Toko', path: '/toko' },
     { label: 'Keranjang', path: '/keranjang' },
+    { label: 'Pesanan', path: '/pesanan' },
     { label: 'Profil', path: '/profil' },
     { label: 'Pengaturan', path: '/pengaturan' },
   ];
