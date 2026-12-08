@@ -72,18 +72,18 @@ export default function Hero({ isLoggedIn = false }) {
           {/* Tombol CTA */}
           <div className="mt-6 flex flex-wrap items-center gap-3">
             
-            <Button variant="primary" onClick={scrollToKategori}>
+            <Button variant="primary" onClick={scrollToKategori} className="rounded-full!">
               Jelajahi Kategori
             </Button>
             {isLoggedIn ? (
               <Link to="/beranda">
-                <Button variant="outline">
+                <Button variant="outline" className="rounded-full!">
                   Masuk ke Beranda
                 </Button>
               </Link>
             ) : (
               <Link to="/register">
-                <Button variant="outline">
+                <Button variant="outline" className="rounded-full!">
                   Daftar Jadi Mitra
                 </Button>
               </Link>

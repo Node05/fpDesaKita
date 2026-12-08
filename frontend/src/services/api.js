@@ -69,6 +69,12 @@ export const loginUser = (payload) =>
 
 export const getCurrentUser = () => apiRequest('/api/auth/me');
 
+export const changePassword = (payload) =>
+  apiRequest('/api/auth/password', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+
 // Public Catalog
 export const getCategories = () => apiRequest('/api/categories');
 
@@ -111,6 +117,36 @@ export const getOrders = (codes = []) => {
     codes.length > 0 ? `?codes=${encodeURIComponent(codes.join(','))}` : '';
   return apiRequest(`/api/payments/orders${query}`);
 };
+
+export const getAdminOrders = () => apiRequest('/api/payments/orders?all=true');
+
+export const getAdminSie = (params = {}) => {
+  const searchParams = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      searchParams.set(key, value);
+    }
+  });
+  const query = searchParams.toString();
+  return apiRequest(`/api/admin/sie${query ? `?${query}` : ''}`);
+};
+
+export const getAdminSieDrilldown = (params = {}) => {
+  const searchParams = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      searchParams.set(key, value);
+    }
+  });
+  const query = searchParams.toString();
+  return apiRequest(`/api/admin/sie/drilldown${query ? `?${query}` : ''}`);
+};
+
+export const logAdminSieExport = (payload) =>
+  apiRequest('/api/admin/sie/export-log', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 
 export const cancelOrder = (orderCode) =>
   apiRequest(`/api/payments/orders/${encodeURIComponent(orderCode)}/cancel`, {

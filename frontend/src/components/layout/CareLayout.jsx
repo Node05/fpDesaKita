@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import logoDesaKitaCare from '../../assets/desakita-care.png';
 import logoDesaKita from '../../assets/icons/desakita-logo.svg';
+import logoDesaKitaCareDark from '../../assets/desakita-care-f.png';
 import { getAuthToken } from '../../services/api';
 
 const CARE_TOPICS = [
@@ -25,14 +26,14 @@ export default function CareLayout({
   return (
     <div className="min-h-screen bg-white font-primary text-neutral-500 flex flex-col">
       {/* Navbar Khusus DesaKita Care */}
-      <header className="w-full bg-white border-b border-neutral-200 sticky top-0 z-50">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-6 md:gap-12">
+      <header className="w-full bg-neutral-100 border-b border-neutral-300 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center gap-6 md:gap-12">
           {/* Logo DesaKita Care */}
           <Link to={homePath} className="inline-flex items-center shrink-0">
             <img
-              src={logoDesaKitaCare}
+              src={logoDesaKitaCareDark}
               alt="DesaKita Care"
-              className="h-9 sm:h-10 w-auto object-contain"
+              className="h-9 md:h-10 w-auto object-contain"
             />
           </Link>
 
@@ -43,7 +44,7 @@ export default function CareLayout({
               value={searchQuery}
               onChange={(e) => onSearchChange?.(e.target.value)}
               placeholder="Ada yang bisa kami bantu?"
-              className="w-full h-10 pl-4 pr-10 rounded-lg bg-neutral-100/80 border border-neutral-200 text-body-2 text-neutral-500 placeholder:text-neutral-400 focus:outline-none focus:bg-white focus:border-primary-400 transition"
+              className="w-full h-10 pl-4 pr-10 rounded-lg bg-white border border-neutral-300 text-body-2 text-neutral-500 placeholder:text-neutral-400 focus:outline-none focus:border-primary-400 transition"
             />
             <svg
               className="w-4 h-4 text-neutral-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -129,7 +130,7 @@ export default function CareLayout({
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div>
               <img
-                src={logoDesaKita}
+                src={logoDesaKitaCareDark}
                 alt="DesaKita"
                 className="h-7 w-auto object-contain"
               />

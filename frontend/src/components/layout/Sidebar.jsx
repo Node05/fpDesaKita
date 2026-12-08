@@ -1,7 +1,9 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
+import { getStoredUser } from '../../services/api';
 
 const SidebarMenu = () => {
+  const user = getStoredUser();
   const menuItems = [
     { label: 'Beranda', path: '/beranda' },
     { label: 'Toko', path: '/toko' },
@@ -9,6 +11,9 @@ const SidebarMenu = () => {
     { label: 'Pesanan', path: '/pesanan' },
     { label: 'Profil', path: '/profil' },
     { label: 'Pengaturan', path: '/pengaturanumum' },
+    ...(user?.role === 'admin'
+      ? [{ label: 'Dashboard Admin', path: '/dashboard_admin' }]
+      : []),
   ];
 
   return (

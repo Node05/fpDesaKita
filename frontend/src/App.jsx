@@ -20,6 +20,8 @@ import Profil from './pages/pages_user/Profil';
 import Pengaturan from './pages/pages_user/Pengaturan';
 import PengaturanUmum from './pages/pages_user/PengaturanUmum';
 import DashboardUmkmPage from './pages/pages_umkm/Dashboard_umkm';
+import DashboardAdmin from './pages/pages_superadmin/Dashboard_admin';
+import NotFound from './pages/NotFound';
 
 export default function App() {
   return (
@@ -54,6 +56,14 @@ export default function App() {
           <Route path="/pengaturanumum" element={<PengaturanUmum />} />
           <Route path="/dashboard_umkm" element={<DashboardUmkmPage />} />
         </Route>
+
+        {/* Rute Khusus Super Admin (RBAC: admin) */}
+        <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
+          <Route path="/dashboard_admin" element={<DashboardAdmin />} />
+        </Route>
+
+        {/* Halaman 404 */}
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   );

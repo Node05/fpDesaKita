@@ -183,7 +183,7 @@ export default function Profil() {
                 Bergabung sejak Jan 2024
               </p>
               <div className="pt-1.5">
-                  <Link to="./pages_umkm/Dashboard_umkm">
+                  <Link to="/dashboard_umkm">
                       <Button variant="primary" className="text-body-2!">Toko Saya</Button>
                   </Link>
               </div>

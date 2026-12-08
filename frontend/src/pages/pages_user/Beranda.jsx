@@ -6,6 +6,7 @@ import Pagination from '../../components/ui/Pagination';
 import welcome from '../../assets/welcome-beranda.png';
 import qris from '../../assets/qris-beranda.png';
 import imgsale from '../../assets/img-sale.jpg';
+import notFoundCart from '../../assets/notfoundcart.png';
 import { getProducts } from '../../services/api';
 import { addToCart } from '../../services/cart';
 
@@ -48,11 +49,12 @@ const defaultProductImage =
 export default function Beranda() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeCategory = searchParams.get('category') || '';
+  const urlQuery = searchParams.get('q') || '';
 
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [searchKeyword, setSearchKeyword] = useState('');
+  const [searchKeyword, setSearchKeyword] = useState(urlQuery);
   const [currentPage, setCurrentPage] = useState(1);
   const [activeSlide, setActiveSlide] = useState(0);
   const [isBannerHovered, setIsBannerHovered] = useState(false);
@@ -114,10 +116,22 @@ export default function Beranda() {
     };
   }, [activeCategory]);
 
+  useEffect(() => {
+    setSearchKeyword(urlQuery);
+    setCurrentPage(1);
+  }, [urlQuery]);
+
   // Reset ke halaman 1 setiap kali kata kunci pencarian berubah
   const handleSearch = (keyword) => {
     setSearchKeyword(keyword);
     setCurrentPage(1);
+    const nextParams = new URLSearchParams(searchParams);
+    if (keyword.trim()) {
+      nextParams.set('q', keyword.trim());
+    } else {
+      nextParams.delete('q');
+    }
+    setSearchParams(nextParams, { replace: true });
   };
 
   // Filter produk berdasarkan pencarian dari Navbar
@@ -244,21 +258,27 @@ export default function Beranda() {
   return (
     <UserLayout banner={catalogBanner} onSearch={handleSearch}>
       <section ref={catalogRef} className="scroll-mt-24">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <h2 className="text-lg sm:text-xl font-primary font-bold text-secondary-300">
-            {activeCategory ? `Kategori: ${activeCategory.replace(/-/g, ' ')}` : 'Rekomendasi'}
-          </h2>
+        {(!searchKeyword || paginatedProducts.length > 0 || activeCategory) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 className="text-lg sm:text-xl font-primary font-bold text-secondary-300">
+              {searchKeyword
+                ? `Hasil Pencarian "${searchKeyword}"`
+                : activeCategory
+                ? `Kategori: ${activeCategory.replace(/-/g, ' ')}`
+                : 'Rekomendasi'}
+            </h2>
 
-          {activeCategory && (
-            <button
-              type="button"
-              onClick={() => setSearchParams({})}
-              className="text-body-3 font-primary font-semibold text-primary-400 hover:underline cursor-pointer"
-            >
-              Tampilkan semua produk
-            </button>
-          )}
-        </div>
+            {(activeCategory || searchKeyword) && (
+              <button
+                type="button"
+                onClick={() => setSearchParams({})}
+                className="text-body-3 font-primary font-semibold text-primary-400 hover:underline cursor-pointer"
+              >
+                Tampilkan semua produk
+              </button>
+            )}
+          </div>
+        )}
 
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -298,11 +318,30 @@ export default function Beranda() {
             />
           </>
         ) : (
-          <p className="text-body-2 text-slate-500 py-8 text-center">
-            {searchKeyword
-              ? `Produk "${searchKeyword}" tidak ditemukan.`
-              : 'Belum ada produk yang tersedia.'}
-          </p>
+          <div className="flex flex-col items-center justify-center py-10 text-center">
+            <img
+              src={notFoundCart}
+              alt="Produk tidak ditemukan"
+              className="w-44 sm:w-52 h-auto object-contain mix-blend-multiply select-none"
+            />
+            <p className="mt-2 text-body-1 font-semibold text-primary-500">
+              Mohon maaf, produk yang Anda cari tidak tersedia.
+            </p>
+            {searchKeyword && (
+              <p className="mt-1 text-body-3 text-neutral-400">
+                Tidak ada hasil untuk &ldquo;{searchKeyword}&rdquo;.
+              </p>
+            )}
+            {searchKeyword && (
+              <button
+                type="button"
+                onClick={() => handleSearch('')}
+                className="mt-4 cursor-pointer text-body-3 font-semibold text-primary-400 hover:text-primary-500 hover:underline"
+              >
+                Tampilkan semua produk
+              </button>
+            )}
+          </div>
         )}
       </section>
     </UserLayout>
