@@ -57,6 +57,7 @@ export default function QrisPaymentModal({
   isOpen,
   order,
   confirming = false,
+  statusNotice = '',
   onConfirmPaid,
   onClose,
 }) {
@@ -71,6 +72,7 @@ export default function QrisPaymentModal({
   const items = Array.isArray(order?.items) ? order.items : [];
   const shippingCost = Number(order?.shippingCost ?? order?.shipping_cost ?? 0);
   const discountAmount = Number(order?.discountAmount ?? order?.discount_amount ?? 0);
+  const qrisUrl = order?.qrisUrl || order?.qris_url || '';
 
   const qrMatrix = useMemo(
     () => buildQrMatrix(`DESAKITA|${orderCode}|${totalAmount}`),
@@ -116,6 +118,11 @@ export default function QrisPaymentModal({
   };
 
   const handleDownloadQris = () => {
+    if (qrisUrl) {
+      window.open(qrisUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
     const svgEl = qrSvgRef.current;
     if (!svgEl) return;
 
@@ -329,31 +336,39 @@ export default function QrisPaymentModal({
 
               <p className="mt-3 text-body-2 font-bold text-primary-500">DesaKita</p>
 
-              {/* Matrix QR SVG */}
+              {/* Gambar QRIS Asli dari Payment Gateway (fallback ke SVG jika kosong) */}
               <div className="mt-2.5 flex justify-center">
-                <svg
-                  ref={qrSvgRef}
-                  viewBox={`0 0 ${qrMatrix.length} ${qrMatrix.length}`}
-                  className="w-44 h-44"
-                  shapeRendering="crispEdges"
-                  aria-label="Kode QRIS DesaKita"
-                >
-                  <rect width={qrMatrix.length} height={qrMatrix.length} fill="#FFFFFF" />
-                  {qrMatrix.map((row, r) =>
-                    row.map((filled, c) =>
-                      filled ? (
-                        <rect
-                          key={`${r}-${c}`}
-                          x={c}
-                          y={r}
-                          width={1}
-                          height={1}
-                          fill="#1A2B5C"
-                        />
-                      ) : null
-                    )
-                  )}
-                </svg>
+                {qrisUrl ? (
+                  <img
+                    src={qrisUrl}
+                    alt="Kode QRIS DesaKita"
+                    className="w-48 h-48 object-contain"
+                  />
+                ) : (
+                  <svg
+                    ref={qrSvgRef}
+                    viewBox={`0 0 ${qrMatrix.length} ${qrMatrix.length}`}
+                    className="w-44 h-44"
+                    shapeRendering="crispEdges"
+                    aria-label="Kode QRIS DesaKita"
+                  >
+                    <rect width={qrMatrix.length} height={qrMatrix.length} fill="#FFFFFF" />
+                    {qrMatrix.map((row, r) =>
+                      row.map((filled, c) =>
+                        filled ? (
+                          <rect
+                            key={`${r}-${c}`}
+                            x={c}
+                            y={r}
+                            width={1}
+                            height={1}
+                            fill="#1A2B5C"
+                          />
+                        ) : null
+                      )
+                    )}
+                  </svg>
+                )}
               </div>
 
               <p className="mt-2.5 text-[11px] text-neutral-400">
@@ -403,6 +418,11 @@ export default function QrisPaymentModal({
 
         {/* Footer Tombol */}
         <div className="px-5 py-4 border-t border-neutral-200 bg-white space-y-2.5 shrink-0">
+          {statusNotice && (
+            <p className="text-body-3 text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-center">
+              {statusNotice}
+            </p>
+          )}
           <button
             type="button"
             onClick={handleDownloadQris}
@@ -419,7 +439,7 @@ export default function QrisPaymentModal({
             {confirming && (
               <span className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
             )}
-            <span>{confirming ? 'Mengonfirmasi...' : 'Saya Sudah Bayar'}</span>
+            <span>{confirming ? 'Mengecek status...' : 'Cek Status / Saya Sudah Bayar'}</span>
           </button>
         </div>
       </div>

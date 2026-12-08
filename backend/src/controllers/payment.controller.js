@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const pool = require('../config/db');
 const { ROLES } = require('../config/roles');
 
@@ -13,6 +14,52 @@ const VOUCHERS = {
 };
 
 const PAYMENT_EXPIRY_MINUTES = 15;
+
+function getCoreApiBaseUrl() {
+  const isProduction = process.env.MIDTRANS_IS_PRODUCTION === 'true';
+  return isProduction
+    ? 'https://api.midtrans.com/v2'
+    : 'https://api.sandbox.midtrans.com/v2';
+}
+
+function getGatewayAuthHeader() {
+  const serverKey = process.env.MIDTRANS_SERVER_KEY;
+  if (!serverKey) {
+    throw new Error('Konfigurasi layanan pembayaran belum tersedia.');
+  }
+  return `Basic ${Buffer.from(`${serverKey}:`).toString('base64')}`;
+}
+
+function mapGatewayStatus(transactionStatus, fraudStatus) {
+  if (transactionStatus === 'capture') {
+    return fraudStatus === 'accept' ? 'paid' : 'pending';
+  }
+  if (transactionStatus === 'settlement') return 'paid';
+  if (transactionStatus === 'pending') return 'pending';
+  if (transactionStatus === 'expire') return 'expired';
+  if (transactionStatus === 'cancel' || transactionStatus === 'deny') return 'failed';
+  return 'pending';
+}
+
+async function fetchGatewayStatus(orderCode) {
+  if (!process.env.MIDTRANS_SERVER_KEY) return null;
+  try {
+    const res = await fetch(
+      `${getCoreApiBaseUrl()}/${encodeURIComponent(orderCode)}/status`,
+      {
+        headers: {
+          Accept: 'application/json',
+          Authorization: getGatewayAuthHeader(),
+        },
+      }
+    );
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.transaction_status) return null;
+    return mapGatewayStatus(data.transaction_status, data.fraud_status);
+  } catch {
+    return null;
+  }
+}
 
 async function createCheckout(req, res) {
   const client = await pool.connect();
@@ -82,6 +129,85 @@ async function createCheckout(req, res) {
       .filter(Boolean)
       .join(', ');
 
+    // Item details untuk Core API (total item_details harus sama persis dengan gross_amount)
+    const itemDetails = verifiedItems.map((it) => ({
+      id: String(it.id),
+      price: it.price,
+      quantity: it.quantity,
+      name: it.product_name.slice(0, 50),
+    }));
+
+    if (shipping.price > 0) {
+      itemDetails.push({
+        id: `SHIP-${shippingMethod}`,
+        price: shipping.price,
+        quantity: 1,
+        name: shipping.name,
+      });
+    }
+
+    if (discountAmount > 0) {
+      itemDetails.push({
+        id: `VOUCHER-${normalizedVoucher}`,
+        price: -discountAmount,
+        quantity: 1,
+        name: `Voucher ${normalizedVoucher}`,
+      });
+    }
+
+    // Request QRIS asli ke Midtrans Core API (/v2/charge)
+    const chargePayload = {
+      payment_type: 'gopay',
+      transaction_details: {
+        order_id: orderCode,
+        gross_amount: grossAmount,
+      },
+      item_details: itemDetails,
+      customer_details: {
+        first_name: address.recipient,
+        email: req.user.email || undefined,
+        phone: address.phone,
+        shipping_address: {
+          first_name: address.recipient,
+          phone: address.phone,
+          address: fullAddress.slice(0, 200),
+        },
+      },
+      custom_expiry: {
+        expiry_duration: PAYMENT_EXPIRY_MINUTES,
+        unit: 'minute',
+      },
+    };
+
+    const gatewayRes = await fetch(`${getCoreApiBaseUrl()}/charge`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        Authorization: getGatewayAuthHeader(),
+      },
+      body: JSON.stringify(chargePayload),
+    });
+
+    const gatewayData = await gatewayRes.json().catch(() => null);
+
+    if (
+      !gatewayRes.ok ||
+      (gatewayData?.status_code && !['200', '201'].includes(String(gatewayData.status_code)))
+    ) {
+      return res.status(502).json({
+        error: 'Layanan pembayaran QRIS sedang sibuk. Silakan coba beberapa saat lagi.',
+      });
+    }
+
+    const qrAction = Array.isArray(gatewayData?.actions)
+      ? gatewayData.actions.find((a) => a.name === 'generate-qr-code') ||
+      gatewayData.actions.find((a) => a.name === 'generate-qr-code-v2')
+      : null;
+
+    const qrisUrl = qrAction?.url || null;
+    const qrisString = gatewayData?.qr_string || null;
+
     await client.query('BEGIN');
 
     const insertedOrder = await client.query(
@@ -89,10 +215,10 @@ async function createCheckout(req, res) {
       INSERT INTO orders (
         order_code, user_id, recipient_name, recipient_phone, shipping_address,
         shipping_method, shipping_cost, voucher_code, discount_amount, total_amount,
-        payment_method, payment_status
+        payment_method, payment_status, qris_url, qris_string
       )
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'QRIS DesaKita','pending')
-      RETURNING id, order_code, total_amount::float AS total_amount, payment_method, payment_status, created_at
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'QRIS DesaKita','pending',$11,$12)
+      RETURNING id, order_code, total_amount::float AS total_amount, payment_method, payment_status, qris_url, qris_string, created_at
       `,
       [
         orderCode,
@@ -105,6 +231,8 @@ async function createCheckout(req, res) {
         normalizedVoucher || null,
         discountAmount,
         grossAmount,
+        qrisUrl,
+        qrisString,
       ]
     );
 
@@ -152,13 +280,15 @@ async function createCheckout(req, res) {
       discountAmount,
       paymentMethod: orderRow.payment_method,
       paymentStatus: orderRow.payment_status,
+      qrisUrl: orderRow.qris_url,
+      qrisString: orderRow.qris_string,
       recipient: address.recipient,
       createdAt: orderRow.created_at,
       expiresAt,
       items: verifiedItems,
     });
   } catch (err) {
-    await client.query('ROLLBACK').catch(() => {});
+    await client.query('ROLLBACK').catch(() => { });
     res.status(500).json({ error: err.message || 'Gagal memproses pesanan.' });
   } finally {
     client.release();
@@ -186,22 +316,31 @@ async function confirmPayment(req, res) {
       return res.status(403).json({ error: 'Anda tidak berhak mengubah pesanan ini.' });
     }
 
-    const currentStatus = order.payment_status;
-    if (currentStatus === 'paid') {
+    if (order.payment_status === 'paid') {
       return res.json({ order_code: orderCode, payment_status: 'paid' });
     }
-    if (currentStatus !== 'pending' && currentStatus !== 'verifying') {
-      return res.status(400).json({ error: 'Pesanan ini tidak dapat dikonfirmasi.' });
+
+    // Cek status pembayaran riil langsung ke payment gateway
+    const syncedStatus = await fetchGatewayStatus(orderCode);
+    const nextStatus = syncedStatus || order.payment_status;
+
+    if (nextStatus !== order.payment_status) {
+      await pool.query(
+        'UPDATE orders SET payment_status = $1, updated_at = NOW() WHERE order_code = $2',
+        [nextStatus, orderCode]
+      );
     }
 
-    await pool.query(
-      "UPDATE orders SET payment_status = 'verifying', updated_at = NOW() WHERE order_code = $1",
-      [orderCode]
-    );
-
-    res.json({ order_code: orderCode, payment_status: 'verifying' });
+    res.json({
+      order_code: orderCode,
+      payment_status: nextStatus,
+      message:
+        nextStatus === 'paid'
+          ? 'Pembayaran berhasil terkonfirmasi.'
+          : 'Pembayaran belum terdeteksi. Selesaikan scan QRIS lalu klik Cek Status.',
+    });
   } catch (err) {
-    res.status(500).json({ error: 'Gagal mengonfirmasi pembayaran.', detail: err.message });
+    res.status(500).json({ error: 'Gagal memeriksa pembayaran.', detail: err.message });
   }
 }
 
@@ -232,12 +371,52 @@ async function verifyPaymentByAdmin(req, res) {
   }
 }
 
+async function handleWebhook(req, res) {
+  try {
+    const {
+      order_id: orderCode,
+      status_code: statusCode,
+      gross_amount: grossAmount,
+      signature_key: signatureKey,
+      transaction_status: transactionStatus,
+      fraud_status: fraudStatus,
+    } = req.body || {};
+
+    const secretKey =
+      process.env.MIDTRANS_SIGNATURE_KEY || process.env.MIDTRANS_SERVER_KEY;
+
+    if (!orderCode || !signatureKey || !secretKey) {
+      return res.status(400).json({ error: 'Payload webhook tidak valid.' });
+    }
+
+    const expectedSignature = crypto
+      .createHash('sha512')
+      .update(`${orderCode}${statusCode}${grossAmount}${secretKey}`)
+      .digest('hex');
+
+    if (expectedSignature !== signatureKey) {
+      return res.status(403).json({ error: 'Signature key tidak cocok.' });
+    }
+
+    const nextStatus = mapGatewayStatus(transactionStatus, fraudStatus);
+
+    await pool.query(
+      'UPDATE orders SET payment_status = $1, updated_at = NOW() WHERE order_code = $2',
+      [nextStatus, orderCode]
+    );
+
+    res.json({ received: true, orderCode, paymentStatus: nextStatus });
+  } catch (err) {
+    res.status(500).json({ error: 'Gagal memproses notifikasi pembayaran', detail: err.message });
+  }
+}
+
 async function getOrderStatus(req, res) {
   try {
     const { orderCode } = req.params;
     const result = await pool.query(
       `
-      SELECT order_code, user_id, total_amount::float AS total_amount, payment_method, payment_status, created_at
+      SELECT order_code, user_id, total_amount::float AS total_amount, payment_method, payment_status, qris_url, qris_string, created_at
       FROM orders
       WHERE order_code = $1
       LIMIT 1
@@ -249,13 +428,24 @@ async function getOrderStatus(req, res) {
       return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
     }
 
-    const order = result.rows[0];
+    let order = result.rows[0];
     if (
       req.user.role !== ROLES.ADMIN &&
       order.user_id &&
       String(order.user_id) !== String(req.user.id)
     ) {
       return res.status(403).json({ error: 'Anda tidak berhak melihat pesanan ini.' });
+    }
+
+    if (order.payment_status === 'pending' || order.payment_status === 'verifying') {
+      const synced = await fetchGatewayStatus(orderCode);
+      if (synced && synced !== order.payment_status) {
+        await pool.query(
+          'UPDATE orders SET payment_status = $1, updated_at = NOW() WHERE order_code = $2',
+          [synced, orderCode]
+        );
+        order = { ...order, payment_status: synced };
+      }
     }
 
     res.json(order);
@@ -287,6 +477,8 @@ async function listOrders(req, res) {
         o.total_amount::float AS total_amount,
         o.payment_method,
         o.payment_status,
+        o.qris_url,
+        o.qris_string,
         o.created_at,
         COALESCE(
           json_agg(
@@ -342,6 +534,21 @@ async function cancelOrder(req, res) {
       return res.status(400).json({ error: 'Pesanan ini tidak dapat dibatalkan.' });
     }
 
+    // Batalkan juga di payment gateway (best-effort)
+    if (process.env.MIDTRANS_SERVER_KEY) {
+      try {
+        await fetch(`${getCoreApiBaseUrl()}/${encodeURIComponent(orderCode)}/cancel`, {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            Authorization: getGatewayAuthHeader(),
+          },
+        });
+      } catch {
+        // Abaikan jika gagal sementara
+      }
+    }
+
     await pool.query(
       "UPDATE orders SET payment_status = 'failed', updated_at = NOW() WHERE order_code = $1",
       [orderCode]
@@ -357,6 +564,7 @@ module.exports = {
   createCheckout,
   confirmPayment,
   verifyPaymentByAdmin,
+  handleWebhook,
   getOrderStatus,
   listOrders,
   cancelOrder,
