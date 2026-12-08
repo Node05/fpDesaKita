@@ -1253,6 +1253,45 @@ ALTER TABLE ONLY public.umkm
 
 
 --
+-- Name: orders; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE IF NOT EXISTS public.orders (
+    id BIGSERIAL PRIMARY KEY,
+    order_code VARCHAR(60) UNIQUE NOT NULL,
+    user_id BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+    recipient_name VARCHAR(160) NOT NULL,
+    recipient_phone VARCHAR(40) NOT NULL,
+    shipping_address TEXT NOT NULL,
+    shipping_method VARCHAR(40) NOT NULL,
+    shipping_cost NUMERIC(14,2) NOT NULL DEFAULT 0,
+    voucher_code VARCHAR(40),
+    discount_amount NUMERIC(14,2) NOT NULL DEFAULT 0,
+    total_amount NUMERIC(14,2) NOT NULL,
+    payment_method VARCHAR(60) NOT NULL DEFAULT 'QRIS DesaKita',
+    payment_status VARCHAR(30) NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+
+--
+-- Name: order_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE IF NOT EXISTS public.order_items (
+    id BIGSERIAL PRIMARY KEY,
+    order_id BIGINT NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
+    product_id BIGINT REFERENCES public.products(id) ON DELETE SET NULL,
+    product_name VARCHAR(180) NOT NULL,
+    umkm_name VARCHAR(180),
+    price NUMERIC(14,2) NOT NULL,
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    subtotal NUMERIC(14,2) NOT NULL
+);
+
+
+--
 -- PostgreSQL database dump complete
 --
 

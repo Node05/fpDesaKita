@@ -99,7 +99,7 @@ export default function TokoUnggulan({ onSelectStore }) {
           </p>
         ) : (
           <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {stores.map((store, idx) => {
+            {stores.slice(0, 4).map((store, idx) => {
               const rating = store.rating ?? 5;
               const image = store.logo_path || defaultStoreImage;
 

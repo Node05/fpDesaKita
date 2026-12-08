@@ -33,7 +33,11 @@ export default function Login() {
       });
 
       saveAuthSession({ token: data.token, user: data.user });
-      navigate('/beranda');
+      const from = location.state?.from;
+      const destination = from?.pathname
+        ? `${from.pathname}${from.search || ''}`
+        : '/beranda';
+      navigate(destination, { replace: true });
     } catch (err) {
       setError(err.message || 'Gagal masuk. Periksa kembali email dan password Anda.');
     } finally {

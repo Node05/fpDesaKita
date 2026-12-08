@@ -18,8 +18,13 @@ function authenticateToken(req, res, next) {
 
 function authorizeRoles(...roles) {
   return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
-      return res.status(403).json({ error: 'Anda tidak memiliki akses ke fitur ini.' });
+    if (!req.user) {
+      return res.status(401).json({ error: 'Silakan login terlebih dahulu.' });
+    }
+    if (!roles.includes(req.user.role)) {
+      return res.status(403).json({
+        error: `Akses ditolak. Fitur ini hanya untuk role: ${roles.join(', ')}.`,
+      });
     }
     next();
   };

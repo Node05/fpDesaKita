@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 
 export default function Navbar({
   isLoggedIn = false,
+  showLandingEnter = false,
   searchPlaceholder = 'Cari beras organik, jagung pipil, bibit kacang...',
   onSearch,
 }) {
@@ -25,7 +26,9 @@ export default function Navbar({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div
           className={`flex flex-wrap items-center gap-4 py-3 ${
-            isLoggedIn ? 'justify-start md:gap-12' : 'justify-between'
+            isLoggedIn && !showLandingEnter
+              ? 'justify-start md:gap-12'
+              : 'justify-between'
           }`}
         >
           {/* Logo DesaKita */}
@@ -49,18 +52,24 @@ export default function Navbar({
             className="order-3 md:order-2 md:flex-1 md:max-w-2xl"
           />
 
-          {/* Tombol Masuk & Daftar (Otomatis hilang jika isLoggedIn={true}) */}
-          {!isLoggedIn && (
+          {/* Tombol Masuk & Daftar (Atau hanya Masuk ke Beranda jika sudah login di Landing Page) */}
+          {showLandingEnter ? (
+            <div className="order-2 md:order-3 flex items-center shrink-0">
+              <Link to="/beranda">
+                <Button variant="primary">Masuk</Button>
+              </Link>
+            </div>
+          ) : !isLoggedIn ? (
             <div className="order-2 md:order-3 flex items-center gap-5 shrink-0">
-              <Link to="/Login">
+              <Link to="/login">
                 <Button variant="outline">Masuk</Button>
               </Link>
 
-              <Link to="/Register">
+              <Link to="/register">
                 <Button variant="primary">Daftar</Button>
               </Link>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </nav>

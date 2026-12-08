@@ -9,7 +9,7 @@ import { Link } from 'react-router-dom';
 
 const heroImages = [hero1, hero2, hero3];
 
-export default function Hero() {
+export default function Hero({ isLoggedIn = false }) {
   const [currentIndex, setCurrentIndex] = useState(0);
 
   const prevSlide = () => {
@@ -62,7 +62,7 @@ export default function Hero() {
       {/* Konten Hero */}
       <div className="relative z-10 max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex flex-col justify-center">
         <Reveal className="max-w-xl text-white">
-          <h1 className="text-display-1 sm:text-display-2 md:text-display-3 font-primary font-bold leading-tight">
+          <h1 className="text-4xl sm:text-5xl md:text-display-3 font-primary font-bold leading-tight">
             Pemberdayaan UMKM Warga Desa Indonesia
           </h1>
           <p className="mt-4 text-body-1 font-primary text-white">
@@ -75,11 +75,19 @@ export default function Hero() {
             <Button variant="primary" onClick={scrollToKategori}>
               Jelajahi Kategori
             </Button>
-            <Link to="/Register">
-              <Button variant="outline">
-              Daftar Jadi Mitra
-              </Button>
-            </Link>
+            {isLoggedIn ? (
+              <Link to="/beranda">
+                <Button variant="outline">
+                  Masuk ke Beranda
+                </Button>
+              </Link>
+            ) : (
+              <Link to="/register">
+                <Button variant="outline">
+                  Daftar Jadi Mitra
+                </Button>
+              </Link>
+            )}
           </div>
 
           {/* Tombol Panah Geser Kiri & Kanan */}

@@ -3,9 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import UserLayout from '../../components/layout/UserLayout';
 import ProductCard from '../../components/ui/ProductCard';
 import Pagination from '../../components/ui/Pagination';
-import hero1 from '../../assets/hero1.jpg';
-import hero2 from '../../assets/hero2.jpg';
-import hero3 from '../../assets/hero3.jpg';
+import welcome from '../../assets/welcome-beranda.png';
+import qris from '../../assets/qris-beranda.png';
 import imgsale from '../../assets/img-sale.jpg';
 import { getProducts } from '../../services/api';
 import { addToCart } from '../../services/cart';
@@ -15,7 +14,7 @@ const ITEMS_PER_PAGE = 9; // 3 baris x 3 kolom di desktop
 const BANNER_SLIDES = [
   {
     id: 'welcome',
-    image: hero1,
+    image: welcome,
     overlay: 'bg-gradient-to-r from-[#08244B]/85 via-[#08244B]/70 to-[#08244B]/35',
     eyebrow: 'Selamat Datang di DesaKita',
     title: 'Katalog Komoditas Panen dan Olahan UMKM Desa',
@@ -34,7 +33,7 @@ const BANNER_SLIDES = [
   },
   {
     id: 'qris-escrow',
-    image: hero3,
+    image: qris,
     overlay: 'bg-gradient-to-r from-[#08244B]/88 via-[#08244B]/72 to-[#08244B]/35',
     eyebrow: 'Transaksi Aman & Nyaman',
     title: 'Bayar Praktis via QRIS Rekening Bersama DesaKita',

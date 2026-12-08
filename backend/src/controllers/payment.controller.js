@@ -1,5 +1,5 @@
 const pool = require('../config/db');
-const { verifyToken } = require('../utils/jwt');
+const { ROLES } = require('../config/roles');
 
 const SHIPPING_RATES = {
   reguler: { name: 'Kurir Desa / Reguler', price: 15000 },
@@ -13,17 +13,6 @@ const VOUCHERS = {
 };
 
 const PAYMENT_EXPIRY_MINUTES = 15;
-
-function getOptionalUserId(req) {
-  const authHeader = req.headers.authorization || '';
-  if (!authHeader.startsWith('Bearer ')) return null;
-  try {
-    const decoded = verifyToken(authHeader.slice(7));
-    return decoded?.id || null;
-  } catch {
-    return null;
-  }
-}
 
 async function createCheckout(req, res) {
   const client = await pool.connect();
@@ -44,7 +33,7 @@ async function createCheckout(req, res) {
       return res.status(400).json({ error: 'Alamat pengiriman belum lengkap.' });
     }
 
-    const userId = getOptionalUserId(req);
+    const userId = req.user.id;
     const productIds = items.map((i) => Number(i.id)).filter(Boolean);
 
     const dbProductsRes = await client.query(
@@ -180,7 +169,7 @@ async function confirmPayment(req, res) {
   try {
     const { orderCode } = req.params;
     const found = await pool.query(
-      'SELECT order_code, payment_status FROM orders WHERE order_code = $1 LIMIT 1',
+      'SELECT order_code, user_id, payment_status FROM orders WHERE order_code = $1 LIMIT 1',
       [orderCode]
     );
 
@@ -188,7 +177,16 @@ async function confirmPayment(req, res) {
       return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
     }
 
-    const currentStatus = found.rows[0].payment_status;
+    const order = found.rows[0];
+    if (
+      req.user.role !== ROLES.ADMIN &&
+      order.user_id &&
+      String(order.user_id) !== String(req.user.id)
+    ) {
+      return res.status(403).json({ error: 'Anda tidak berhak mengubah pesanan ini.' });
+    }
+
+    const currentStatus = order.payment_status;
     if (currentStatus === 'paid') {
       return res.json({ order_code: orderCode, payment_status: 'paid' });
     }
@@ -207,12 +205,39 @@ async function confirmPayment(req, res) {
   }
 }
 
+async function verifyPaymentByAdmin(req, res) {
+  try {
+    const { orderCode } = req.params;
+    const found = await pool.query(
+      'SELECT order_code, payment_status FROM orders WHERE order_code = $1 LIMIT 1',
+      [orderCode]
+    );
+
+    if (found.rows.length === 0) {
+      return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
+    }
+
+    await pool.query(
+      "UPDATE orders SET payment_status = 'paid', updated_at = NOW() WHERE order_code = $1",
+      [orderCode]
+    );
+
+    res.json({
+      message: 'Pembayaran berhasil diverifikasi oleh admin.',
+      order_code: orderCode,
+      payment_status: 'paid',
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Gagal memverifikasi pembayaran.', detail: err.message });
+  }
+}
+
 async function getOrderStatus(req, res) {
   try {
     const { orderCode } = req.params;
     const result = await pool.query(
       `
-      SELECT order_code, total_amount::float AS total_amount, payment_method, payment_status, created_at
+      SELECT order_code, user_id, total_amount::float AS total_amount, payment_method, payment_status, created_at
       FROM orders
       WHERE order_code = $1
       LIMIT 1
@@ -224,7 +249,16 @@ async function getOrderStatus(req, res) {
       return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
     }
 
-    res.json(result.rows[0]);
+    const order = result.rows[0];
+    if (
+      req.user.role !== ROLES.ADMIN &&
+      order.user_id &&
+      String(order.user_id) !== String(req.user.id)
+    ) {
+      return res.status(403).json({ error: 'Anda tidak berhak melihat pesanan ini.' });
+    }
+
+    res.json(order);
   } catch (err) {
     res.status(500).json({ error: 'Gagal mengecek status pesanan.', detail: err.message });
   }
@@ -232,30 +266,11 @@ async function getOrderStatus(req, res) {
 
 async function listOrders(req, res) {
   try {
-    const userId = getOptionalUserId(req);
-    const rawCodes = String(req.query.codes || '')
-      .split(',')
-      .map((c) => c.trim())
-      .filter(Boolean)
-      .slice(0, 30);
+    const userId = req.user.id;
+    const isAdminAll = req.user.role === ROLES.ADMIN && req.query.all === 'true';
 
-    if (!userId && rawCodes.length === 0) {
-      return res.json([]);
-    }
-
-    let whereSql = '';
-    const params = [];
-
-    if (userId && rawCodes.length > 0) {
-      whereSql = 'WHERE o.user_id = $1 OR o.order_code = ANY($2::text[])';
-      params.push(userId, rawCodes);
-    } else if (userId) {
-      whereSql = 'WHERE o.user_id = $1';
-      params.push(userId);
-    } else {
-      whereSql = 'WHERE o.order_code = ANY($1::text[])';
-      params.push(rawCodes);
-    }
+    const whereSql = isAdminAll ? '' : 'WHERE o.user_id = $1';
+    const params = isAdminAll ? [] : [userId];
 
     const ordersRes = await pool.query(
       `
@@ -306,7 +321,7 @@ async function cancelOrder(req, res) {
   try {
     const { orderCode } = req.params;
     const found = await pool.query(
-      'SELECT order_code, payment_status FROM orders WHERE order_code = $1 LIMIT 1',
+      'SELECT order_code, user_id, payment_status FROM orders WHERE order_code = $1 LIMIT 1',
       [orderCode]
     );
 
@@ -314,7 +329,16 @@ async function cancelOrder(req, res) {
       return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
     }
 
-    if (found.rows[0].payment_status !== 'pending') {
+    const order = found.rows[0];
+    if (
+      req.user.role !== ROLES.ADMIN &&
+      order.user_id &&
+      String(order.user_id) !== String(req.user.id)
+    ) {
+      return res.status(403).json({ error: 'Anda tidak berhak membatalkan pesanan ini.' });
+    }
+
+    if (order.payment_status !== 'pending') {
       return res.status(400).json({ error: 'Pesanan ini tidak dapat dibatalkan.' });
     }
 
@@ -332,6 +356,7 @@ async function cancelOrder(req, res) {
 module.exports = {
   createCheckout,
   confirmPayment,
+  verifyPaymentByAdmin,
   getOrderStatus,
   listOrders,
   cancelOrder,

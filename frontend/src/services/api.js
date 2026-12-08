@@ -42,8 +42,13 @@ export async function apiRequest(endpoint, options = {}) {
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
+    if (response.status === 401 && token && !endpoint.startsWith('/api/auth/login')) {
+      clearAuthSession();
+    }
     const message = data?.error || data?.message || `Request gagal (${response.status})`;
-    throw new Error(message);
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
   }
 
   return data;
@@ -109,5 +114,10 @@ export const getOrders = (codes = []) => {
 
 export const cancelOrder = (orderCode) =>
   apiRequest(`/api/payments/orders/${encodeURIComponent(orderCode)}/cancel`, {
+    method: 'POST',
+  });
+
+export const verifyOrderPayment = (orderCode) =>
+  apiRequest(`/api/payments/orders/${encodeURIComponent(orderCode)}/verify`, {
     method: 'POST',
   });

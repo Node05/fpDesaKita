@@ -1,6 +1,12 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { GuestRoute, ProtectedRoute } from './components/auth/ProtectedRoute';
 import LandingPages from './pages/LandingPages';
 import TentangDesaKita from './pages/TentangDesaKita';
+import SyaratKetentuan from './pages/SyaratKetentuan';
+import CaraBelanja from './pages/CaraBelanja';
+import TransaksiEscrow from './pages/TransaksiEscrow';
+import JaminanPengembalian from './pages/JaminanPengembalian';
+import KebijakanPrivasi from './pages/KebijakanPrivasi';
 import Register from './pages/pages_user/Register';
 import Login from './pages/pages_user/Login';
 import Beranda from './pages/pages_user/Beranda';
@@ -17,19 +23,33 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Rute Publik */}
         <Route path="/" element={<LandingPages />} />
         <Route path="/tentang" element={<TentangDesaKita />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/beranda" element={<Beranda />} />
-        <Route path="/produk/:slug" element={<DetailProduk />} />
-        <Route path="/toko" element={<Toko />} />
-        <Route path="/toko/:slug" element={<DetailToko />} />
-        <Route path="/keranjang" element={<Keranjang />} />
-        <Route path="/pembayaran" element={<Pembayaran />} />
-        <Route path="/pesanan" element={<Pesanan />} />
-        <Route path="/profil" element={<Profil />} />
-        <Route path="/pengaturan" element={<Pengaturan />} />
+        <Route path="/syarat-ketentuan" element={<SyaratKetentuan />} />
+        <Route path="/cara-belanja" element={<CaraBelanja />} />
+        <Route path="/transaksi-escrow" element={<TransaksiEscrow />} />
+        <Route path="/jaminan-pengembalian" element={<JaminanPengembalian />} />
+        <Route path="/kebijakan-privasi" element={<KebijakanPrivasi />} />
+
+        {/* Rute Khusus Belum Login */}
+        <Route element={<GuestRoute />}>
+          <Route path="/register" element={<Register />} />
+          <Route path="/login" element={<Login />} />
+        </Route>
+
+        {/* Rute Wajib Login (JWT + RBAC: pembeli, penjual, admin) */}
+        <Route element={<ProtectedRoute allowedRoles={['pembeli', 'penjual', 'admin']} />}>
+          <Route path="/beranda" element={<Beranda />} />
+          <Route path="/produk/:slug" element={<DetailProduk />} />
+          <Route path="/toko" element={<Toko />} />
+          <Route path="/toko/:slug" element={<DetailToko />} />
+          <Route path="/keranjang" element={<Keranjang />} />
+          <Route path="/pembayaran" element={<Pembayaran />} />
+          <Route path="/pesanan" element={<Pesanan />} />
+          <Route path="/profil" element={<Profil />} />
+          <Route path="/pengaturan" element={<Pengaturan />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   );

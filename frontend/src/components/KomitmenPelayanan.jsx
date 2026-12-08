@@ -44,9 +44,9 @@ const features = [
 
 export default function KomitmenPelayanan() {
   return (
-    <section className="w-full bg-[#F4F6F9] py-14 md:py-16">
+    <section className="w-full bg-[#F4F6F9] py-14 md:py-16 font-primary">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         {/* Header Tengah */}
         <Reveal className="text-center max-w-3xl mx-auto">
           <p className="text-xs font-bold tracking-wider text-slate-800 uppercase">
@@ -54,9 +54,9 @@ export default function KomitmenPelayanan() {
           </p>
 
           <h2 className="mt-3 text-3xl sm:text-4xl md:text-[42px] font-bold tracking-tight leading-tight">
-            <span className="text-[#0B6E5B]">Mengapa memilih Desa</span>
-            <span className="text-[#00CFA6]">Kita</span>
-            <span className="text-[#7DE2CE]"> ?</span>
+            <span className="text-black">Mengapa memilih Desa</span>
+            <span className="text-primary-300">Kita</span>
+            <span className="text-black"> ?</span>
           </h2>
 
           <p className="mt-4 text-xs sm:text-sm text-[#2D4563] leading-relaxed">
@@ -71,7 +71,7 @@ export default function KomitmenPelayanan() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           {features.map((item, idx) => (
             <Reveal key={item.id} delay={idx * 90} className="flex items-start gap-3.5">
-              
+
               {/* Slot Tempat SVG */}
               <div className="shrink-0 mt-0.5 w-11 h-11 flex items-center justify-center">
                 {item.icon ? (

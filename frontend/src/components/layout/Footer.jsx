@@ -1,7 +1,27 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { getAuthToken } from '../../services/api';
 
 export default function Footer() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const isLoggedIn = Boolean(getAuthToken());
+
+  const handleKategoriClick = (e) => {
+    e.preventDefault();
+    if (isLoggedIn) {
+      navigate('/beranda');
+      return;
+    }
+    if (location.pathname === '/') {
+      document
+        .getElementById('kategori-unggulan')
+        ?.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    navigate('/', { state: { scrollTo: 'kategori-unggulan' } });
+  };
+
   return (
     <footer className="w-full bg-[#003D99] text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-8">
@@ -29,19 +49,26 @@ export default function Footer() {
             </h4>
             <ul className="mt-4 space-y-2.5 text-sm text-blue-100/85">
               <li>
-                <a href="#beranda" className="hover:text-white transition">
+                <Link
+                  to={isLoggedIn ? '/beranda' : '/'}
+                  className="hover:text-white transition"
+                >
                   Beranda
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#kategori" className="hover:text-white transition">
+                <a
+                  href="/#kategori-unggulan"
+                  onClick={handleKategoriClick}
+                  className="hover:text-white transition"
+                >
                   Kategori Unggulan
                 </a>
               </li>
               <li>
-                <a href="#toko" className="hover:text-white transition">
+                <Link to="/toko" className="hover:text-white transition">
                   Toko Lokal
-                </a>
+                </Link>
               </li>
               <li>
                 <Link to="/tentang" className="hover:text-white transition">
@@ -58,24 +85,27 @@ export default function Footer() {
             </h4>
             <ul className="mt-4 space-y-2.5 text-sm text-blue-100/85">
               <li>
-                <a href="#daftar-mitra" className="hover:text-white transition">
+                <Link
+                  to={isLoggedIn ? '/profil' : '/register'}
+                  className="hover:text-white transition"
+                >
                   Daftar Jadi Mitra UMKM
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#cara-belanja" className="hover:text-white transition">
+                <Link to="/cara-belanja" className="hover:text-white transition">
                   Cara Belanja
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#escrow" className="hover:text-white transition">
+                <Link to="/transaksi-escrow" className="hover:text-white transition">
                   Transaksi ESCROW
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#pengembalian" className="hover:text-white transition">
+                <Link to="/jaminan-pengembalian" className="hover:text-white transition">
                   Jaminan Pengembalian
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
@@ -86,8 +116,24 @@ export default function Footer() {
               Hubungi Kami
             </h4>
             <ul className="mt-4 space-y-2.5 text-sm text-blue-100/85">
-              <li>halo@desakita.id</li>
-              <li>+62 812-3456-7890</li>
+              <li>
+                <a
+                  href="mailto:halo@desakita.id"
+                  className="hover:text-white transition"
+                >
+                  halo@desakita.id
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://wa.me/6281234567890"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-white transition"
+                >
+                  +62 812-3456-7890
+                </a>
+              </li>
               <li>Senin – Sabtu, 08.00 – 17.00 WIB</li>
             </ul>
           </div>
@@ -100,12 +146,12 @@ export default function Footer() {
             © {new Date().getFullYear()} DesaKita. Seluruh hak cipta dilindungi.
           </p>
           <div className="flex items-center gap-6">
-            <a href="#syarat" className="hover:text-white transition">
+            <Link to="/syarat-ketentuan" className="hover:text-white transition">
               Syarat & Ketentuan
-            </a>
-            <a href="#privasi" className="hover:text-white transition">
+            </Link>
+            <Link to="/kebijakan-privasi" className="hover:text-white transition">
               Kebijakan Privasi
-            </a>
+            </Link>
           </div>
         </div>
 
