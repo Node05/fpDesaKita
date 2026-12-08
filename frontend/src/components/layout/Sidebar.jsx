@@ -8,7 +8,7 @@ const SidebarMenu = () => {
     { label: 'Keranjang', path: '/keranjang' },
     { label: 'Pesanan', path: '/pesanan' },
     { label: 'Profil', path: '/profil' },
-    { label: 'Pengaturan', path: '/pengaturan' },
+    { label: 'Pengaturan', path: '/pengaturanumum' },
   ];
 
   return (

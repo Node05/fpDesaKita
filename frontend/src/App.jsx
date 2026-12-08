@@ -18,6 +18,8 @@ import Pembayaran from './pages/pages_user/Pembayaran';
 import Pesanan from './pages/pages_user/Pesanan';
 import Profil from './pages/pages_user/Profil';
 import Pengaturan from './pages/pages_user/Pengaturan';
+import PengaturanUmum from './pages/pages_user/PengaturanUmum';
+import DashboardUmkmPage from './pages/pages_umkm/Dashboard_umkm';
 
 export default function App() {
   return (
@@ -49,6 +51,8 @@ export default function App() {
           <Route path="/pesanan" element={<Pesanan />} />
           <Route path="/profil" element={<Profil />} />
           <Route path="/pengaturan" element={<Pengaturan />} />
+          <Route path="/pengaturanumum" element={<PengaturanUmum />} />
+          <Route path="/dashboard_umkm" element={<DashboardUmkmPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

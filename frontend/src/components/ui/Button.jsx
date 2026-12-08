@@ -15,7 +15,7 @@ export default function Button({
         <button
             className={
                 `px-10 py-1.5
-                rounded-full
+                rounded-lg
                 font-primary
                 text-body-1
                 font-bold
