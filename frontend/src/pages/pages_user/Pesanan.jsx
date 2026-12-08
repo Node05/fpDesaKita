@@ -77,6 +77,7 @@ export default function Pesanan() {
   const [busyCode, setBusyCode] = useState('');
   const [activeQrisOrder, setActiveQrisOrder] = useState(null);
   const [confirmingPaid, setConfirmingPaid] = useState(false);
+  const [modalNotice, setModalNotice] = useState('');
 
   const fetchOrders = useCallback(async () => {
     try {
@@ -143,14 +144,20 @@ export default function Pesanan() {
     if (!activeQrisOrder?.order_code || confirmingPaid) return;
     try {
       setConfirmingPaid(true);
+      setModalNotice('');
       const res = await confirmOrderPayment(activeQrisOrder.order_code);
-      updateOrderStatusLocal(
-        activeQrisOrder.order_code,
-        res.payment_status || 'verifying'
-      );
-      setActiveQrisOrder(null);
+      const nextStatus = res.payment_status || 'pending';
+      updateOrderStatusLocal(activeQrisOrder.order_code, nextStatus);
+      if (nextStatus === 'paid' || nextStatus === 'verifying') {
+        setActiveQrisOrder(null);
+      } else {
+        setModalNotice(
+          res.message ||
+            'Pembayaran belum terdeteksi. Selesaikan scan QRIS lalu coba cek lagi.'
+        );
+      }
     } catch {
-      // Abaikan sementara
+      setModalNotice('Gagal memeriksa status pembayaran.');
     } finally {
       setConfirmingPaid(false);
     }
@@ -384,8 +391,12 @@ export default function Pesanan() {
         isOpen={Boolean(activeQrisOrder)}
         order={activeQrisOrder}
         confirming={confirmingPaid}
+        statusNotice={modalNotice}
         onConfirmPaid={handleConfirmPaidFromModal}
-        onClose={() => setActiveQrisOrder(null)}
+        onClose={() => {
+          setModalNotice('');
+          setActiveQrisOrder(null);
+        }}
       />
     </UserLayout>
   );

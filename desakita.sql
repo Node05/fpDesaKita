@@ -1270,6 +1270,8 @@ CREATE TABLE IF NOT EXISTS public.orders (
     total_amount NUMERIC(14,2) NOT NULL,
     payment_method VARCHAR(60) NOT NULL DEFAULT 'QRIS DesaKita',
     payment_status VARCHAR(30) NOT NULL DEFAULT 'pending',
+    qris_url TEXT,
+    qris_string TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
