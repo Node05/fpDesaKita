@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import Navbar from '../../components/layout/Navbar';
-import SidebarMenu from '../../components/layout/Sidebar';
+import SidebarUmkm from '../../components/layout/SidebarUmkm';
 
 const Icons = {
   Plus: ({ className = 'h-4 w-4' }) => (
@@ -54,25 +54,25 @@ const QUICK_ACTIONS = [
   {
     id: 'tambah-produk',
     label: 'Tambah Produk',
-    desc: 'Input stok & harga panen',
+    desc: 'Stok & harga panen',
     icon: Icons.Plus,
   },
   {
     id: 'jam-buka',
     label: 'Jam Operasional',
-    desc: 'Atur jadwal terima order',
+    desc: 'Jadwal buka toko',
     icon: Icons.Clock,
   },
   {
     id: 'cetak-resi',
-    label: 'Cetak Label Resi',
-    desc: '8 pesanan siap cetak',
+    label: 'Cetak Resi',
+    desc: '8 pesanan siap kirim',
     icon: Icons.Printer,
   },
   {
     id: 'bantuan',
     label: 'Bantuan BUMDes',
-    desc: 'Kang Danu • Pendamping',
+    desc: 'Kang Danu',
     icon: Icons.HelpCircle,
   },
 ];
@@ -81,8 +81,8 @@ const INITIAL_ORDERS = [
   {
     id: '#DK-2409-081',
     timeAgo: '10 mnt lalu',
-    product: 'Madu Hutan Liar Sumbawa (500ml) × 2 botol',
-    destination: 'Ibu Ratna Dewi • Jakarta Selatan (Ekspedisi BUMDes-JNE)',
+    product: 'Madu Hutan Liar Sumbawa 500ml × 2',
+    destination: 'Ibu Ratna Dewi • Jakarta Selatan (BUMDes-JNE)',
     total: 'Rp 310.000',
     status: 'Perlu Diproses',
     image:
@@ -91,7 +91,7 @@ const INITIAL_ORDERS = [
   {
     id: '#DK-2409-079',
     timeAgo: '35 mnt lalu',
-    product: 'Beras Pandan Wangi Organik Sukamaju (5kg) × 4 karung',
+    product: 'Beras Pandan Wangi Organik 5kg × 4',
     destination: 'Restoran Dapur Sunda • Bandung Wetan (Armada BUMDes)',
     total: 'Rp 380.000',
     status: 'Siap Kirim',
@@ -101,7 +101,7 @@ const INITIAL_ORDERS = [
   {
     id: '#DK-2409-074',
     timeAgo: '2 jam lalu',
-    product: 'Gula Aren Cetak Murni Nira Asli (1kg) × 5 bungkus',
+    product: 'Gula Aren Cetak Nira Asli 1kg × 5',
     destination: 'Bpk. Hendro • Semarang Tengah (J&T Cargo)',
     total: 'Rp 175.000',
     status: 'Siap Kirim',
@@ -144,28 +144,27 @@ export default function DashboardUmkmPage() {
     <div className="min-h-screen bg-white font-primary text-neutral-500">
       <Navbar />
 
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-5 py-6 sm:px-8 lg:flex-row lg:items-start lg:gap-8 lg:px-10">
-        <div className="w-full shrink-0 lg:w-[260px]">
-          <SidebarMenu />
+      <div className="mx-auto flex max-w-[1360px] flex-col gap-7 px-4 py-7 sm:px-6 lg:flex-row lg:items-start lg:gap-8 lg:px-8">
+        <div className="w-full shrink-0 lg:w-[250px]">
+          <SidebarUmkm activeId="dashboard" />
         </div>
 
-        {/* AREA KONTEN UTAMA */}
-        <main className="flex-1 px-5 py-8 sm:px-8 lg:px-10">
-          <div className="mx-auto flex max-w-[1060px] flex-col gap-7">
-            {/* HEADER HALAMAN (SELARAS DENGAN KERANJANG & PEMBAYARAN) */}
-            <header className="flex flex-col justify-between gap-4 border-b border-neutral-200 pb-6 sm:flex-row sm:items-center">
-              <div className="flex items-center gap-4">
+        <main className="min-w-0 flex-1">
+          <div className="flex flex-col gap-6">
+            {/* Header Container (seperti gambar) */}
+            <header className="flex flex-col justify-between gap-3 rounded-2xl border border-neutral-200 bg-white p-6 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 items-center gap-3.5">
                 <img
                   src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80"
                   alt="Pak Hafid"
-                  className="h-14 w-14 rounded-full border border-neutral-200 object-cover"
+                  className="h-12 w-12 shrink-0 rounded-full border border-neutral-200 object-cover"
                 />
-                <div>
-                  <h1 className="text-[28px] font-bold leading-tight text-primary-500 sm:text-[32px]">
+                <div className="min-w-0">
+                  <h1 className="text-[24px] font-bold tracking-tight text-primary-500 sm:text-[28px]">
                     Selamat datang kembali, Pak Hafid
                   </h1>
-                  <p className="mt-1 text-body-2 text-neutral-400">
-                    Nasi Gurih Dua Putra • ID Mitra{' '}
+                  <p className="mt-0.5 text-body-2 text-neutral-400">
+                    Nasi Gurih Dua Putra •{' '}
                     <span className="font-semibold text-neutral-500">
                       DS-SKM-8821
                     </span>
@@ -173,67 +172,61 @@ export default function DashboardUmkmPage() {
                 </div>
               </div>
 
-              <span className="inline-flex w-fit items-center gap-2 rounded-full bg-tertiary-100/35 px-3.5 py-1.5 text-body-3 font-semibold text-tertiary-400">
+              <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-tertiary-100/35 px-3.5 py-1.5 text-body-3 font-semibold text-tertiary-400">
                 <span className="h-2 w-2 rounded-full bg-tertiary-300" />
                 Toko Buka
               </span>
             </header>
 
-            {/* 4 KARTU RINGKASAN */}
+            {/* Ringkasan */}
             <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="flex flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-5">
-                <span className="text-body-3 font-medium text-neutral-400">
+              <div className="rounded-2xl border border-neutral-200 bg-white p-5">
+                <p className="text-body-3 text-neutral-400">
                   Pendapatan Bulan Ini
-                </span>
-                <p className="my-2.5 text-[24px] font-bold tracking-tight text-primary-500">
+                </p>
+                <p className="mt-2 text-[20px] font-bold tracking-tight text-primary-500 tabular-nums whitespace-nowrap">
                   Rp 14.850.000
                 </p>
-                <p className="text-body-3 text-tertiary-400">
-                  +18,5% dari bulan lalu • Rata-rata Rp 495rb/hari
+                <p className="mt-1.5 text-body-3 text-tertiary-400">
+                  +18,5% dari bulan lalu
                 </p>
               </div>
 
-              <div className="flex flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-5">
-                <span className="text-body-3 font-medium text-neutral-400">
+              <div className="rounded-2xl border border-neutral-200 bg-white p-5">
+                <p className="text-body-3 text-neutral-400">
                   Pesanan Perlu Diproses
-                </span>
-                <div className="my-2.5 flex items-baseline gap-2">
-                  <span className="text-[24px] font-bold tracking-tight text-primary-500">
-                    8
-                  </span>
-                  <span className="text-body-3 text-neutral-400">pesanan</span>
-                </div>
-                <p className="text-body-3 text-neutral-400">
-                  6 siap kemas • 2 menunggu kurir
+                </p>
+                <p className="mt-2 text-[20px] font-bold tracking-tight text-primary-500 tabular-nums">
+                  8 pesanan
+                </p>
+                <p className="mt-1.5 text-body-3 text-neutral-400">
+                  6 siap kemas • 2 tunggu kurir
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-neutral-200 bg-white p-5">
+                <p className="text-body-3 text-neutral-400">Produk Aktif</p>
+                <p className="mt-2 text-[20px] font-bold tracking-tight text-primary-500 tabular-nums">
+                  24 komoditas
+                </p>
+                <p className="mt-1.5 text-body-3 text-neutral-400">
+                  Stok aman • 5 kelompok tani
                 </p>
               </div>
 
               <div className="flex flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-5">
-                <span className="text-body-3 font-medium text-neutral-400">
-                  Produk Aktif
-                </span>
-                <div className="my-2.5 flex items-baseline gap-2">
-                  <span className="text-[24px] font-bold tracking-tight text-primary-500">
-                    24
-                  </span>
-                  <span className="text-body-3 text-neutral-400">komoditas</span>
+                <div>
+                  <p className="text-body-3 text-neutral-400">
+                    Saldo Escrow Siap Cair
+                  </p>
+                  <p className="mt-2 text-[20px] font-bold tracking-tight text-primary-500 tabular-nums whitespace-nowrap">
+                    Rp 96.250.000
+                  </p>
                 </div>
-                <p className="text-body-3 text-neutral-400">
-                  Semua stok tersedia • 5 kelompok tani
-                </p>
-              </div>
-
-              <div className="flex flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-5">
-                <span className="text-body-3 font-medium text-neutral-400">
-                  Saldo Escrow Siap Cair
-                </span>
-                <p className="my-2.5 text-[24px] font-bold tracking-tight text-primary-500">
-                  Rp 96.250.000
-                </p>
                 <button
                   type="button"
                   onClick={() => alert('Proses pencairan saldo escrow')}
-                  className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-primary-400 px-3.5 py-1.5 text-body-3 font-semibold text-white transition-colors hover:bg-primary-500 cursor-pointer"
+                  className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-lg bg-primary-400 px-3 py-1.5 text-body-3 font-semibold text-white transition-colors hover:bg-primary-500 cursor-pointer"
                 >
                   <span>Tarik Saldo</span>
                   <Icons.ArrowRight className="h-3.5 w-3.5" />
@@ -241,29 +234,31 @@ export default function DashboardUmkmPage() {
               </div>
             </section>
 
-            {/* AKSI CEPAT */}
-            <section className="flex flex-col gap-3">
-              <h2 className="text-body-1 font-bold text-primary-500">
-                Aksi Cepat
-              </h2>
+            {/* Aksi Cepat Container */}
+            <section className="rounded-2xl border border-neutral-200 bg-white p-6">
+              <div className="mb-4 border-b border-neutral-200 pb-3.5">
+                <h2 className="text-body-1 font-bold text-primary-500">
+                  Aksi Cepat
+                </h2>
+              </div>
 
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {QUICK_ACTIONS.map((action) => {
                   const Icon = action.icon;
                   return (
                     <button
                       key={action.id}
                       type="button"
-                      className="flex items-center gap-3.5 rounded-2xl border border-neutral-200 bg-white p-4 text-left transition-colors hover:border-primary-300 hover:bg-neutral-100/50 cursor-pointer"
+                      className="flex min-w-0 items-center gap-3 rounded-xl border border-neutral-200/80 bg-neutral-100/60 px-4 py-3.5 text-left transition-colors hover:border-primary-300 hover:bg-neutral-100 cursor-pointer"
                     >
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-primary-500">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white text-primary-500">
                         <Icon className="h-4 w-4" />
                       </div>
-                      <div>
-                        <p className="text-body-2 font-semibold text-primary-500">
+                      <div className="min-w-0">
+                        <p className="truncate text-body-2 font-semibold text-primary-500">
                           {action.label}
                         </p>
-                        <p className="text-body-3 text-neutral-400">
+                        <p className="truncate text-body-3 text-neutral-400">
                           {action.desc}
                         </p>
                       </div>
@@ -273,38 +268,38 @@ export default function DashboardUmkmPage() {
               </div>
             </section>
 
-            {/* GRID KONTEN: PESANAN MASUK & RINGKASAN */}
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              {/* KOLOM KIRI */}
-              <div className="flex flex-col gap-5 lg:col-span-7">
+            {/* Konten Bawah */}
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+              {/* Pesanan Masuk & Pick-up */}
+              <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
                 <section className="rounded-2xl border border-neutral-200 bg-white p-6">
-                  <div className="mb-4 flex items-center justify-between gap-2 border-b border-neutral-200 pb-4">
+                  <div className="mb-4 flex items-center justify-between gap-2 border-b border-neutral-200 pb-3.5">
                     <div>
                       <h2 className="text-body-1 font-bold text-primary-500">
                         Pesanan Masuk
                       </h2>
                       <p className="text-body-3 text-neutral-400">
-                        Kemas pesanan sebelum jadwal jemput kurir
+                        Siapkan sebelum jadwal jemput kurir
                       </p>
                     </div>
-                    <span className="rounded-full bg-neutral-100 px-3 py-1 text-body-3 font-semibold text-primary-500">
+                    <span className="shrink-0 rounded-full bg-tertiary-100/35 px-3 py-0.5 text-body-3 font-semibold text-tertiary-400">
                       8 aktif
                     </span>
                   </div>
 
-                  <div className="flex flex-col divide-y divide-neutral-200">
+                  <div className="divide-y divide-neutral-200">
                     {orders.map((order) => (
                       <div
                         key={order.id}
                         className="flex flex-col justify-between gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
                       >
-                        <div className="flex items-start gap-3.5">
+                        <div className="flex min-w-0 items-start gap-3.5">
                           <img
                             src={order.image}
                             alt={order.product}
-                            className="h-14 w-14 shrink-0 rounded-xl border border-neutral-200 object-cover"
+                            className="h-12 w-12 shrink-0 rounded-xl border border-neutral-200 object-cover"
                           />
-                          <div className="space-y-1">
+                          <div className="min-w-0 space-y-0.5">
                             <div className="flex items-center gap-2 text-body-3">
                               <span className="font-semibold text-primary-400">
                                 {order.id}
@@ -316,21 +311,21 @@ export default function DashboardUmkmPage() {
                             <p className="text-body-2 font-semibold text-neutral-500">
                               {order.product}
                             </p>
-                            <p className="flex items-center gap-1 text-body-3 text-neutral-400">
-                              <Icons.MapPin className="h-3.5 w-3.5 shrink-0" />
+                            <p className="flex items-start gap-1 text-body-3 text-neutral-400">
+                              <Icons.MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                               <span>{order.destination}</span>
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
-                          <span className="text-body-2 font-bold text-primary-500">
+                        <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end">
+                          <span className="text-body-2 font-bold text-primary-500 tabular-nums whitespace-nowrap">
                             {order.total}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleToggleOrderStatus(order.id)}
-                            className={`rounded-lg px-3 py-1.5 text-body-3 font-semibold transition-colors cursor-pointer ${
+                            className={`rounded-lg px-3 py-1 text-body-3 font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                               order.status === 'Perlu Diproses'
                                 ? 'bg-primary-400 text-white hover:bg-primary-500'
                                 : 'bg-tertiary-100/35 text-tertiary-400'
@@ -343,9 +338,9 @@ export default function DashboardUmkmPage() {
                     ))}
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-neutral-200 pt-4 text-body-3">
+                  <div className="mt-4 flex items-center justify-between border-t border-neutral-200 pt-3.5 text-body-3">
                     <span className="text-neutral-400">
-                      Menampilkan 3 dari 8 pesanan aktif
+                      3 dari 8 pesanan aktif
                     </span>
                     <button
                       type="button"
@@ -357,15 +352,14 @@ export default function DashboardUmkmPage() {
                   </div>
                 </section>
 
-                {/* JADWAL PICK-UP KURIR */}
                 <section className="flex flex-col justify-between gap-4 rounded-2xl border border-neutral-200 bg-white p-5 sm:flex-row sm:items-center">
-                  <div className="flex items-center gap-3.5">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-primary-500">
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-neutral-100/60 text-primary-500">
                       <Icons.Truck className="h-4 w-4" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-body-2 font-semibold text-primary-500">
-                        Jadwal Pick-up Kurir BUMDes • 15:30 WIB
+                        Pick-up Kurir BUMDes • 15:30 WIB
                       </p>
                       <p className="text-body-3 text-neutral-400">
                         Sisa waktu kemas sekitar 2 jam 15 menit
@@ -376,7 +370,7 @@ export default function DashboardUmkmPage() {
                   <button
                     type="button"
                     onClick={() => setPickupConfirmed((prev) => !prev)}
-                    className={`shrink-0 rounded-lg px-3.5 py-2 text-body-3 font-semibold transition-colors cursor-pointer ${
+                    className={`shrink-0 rounded-lg px-3.5 py-2 text-body-3 font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                       pickupConfirmed
                         ? 'bg-tertiary-300 text-white hover:bg-tertiary-400'
                         : 'border border-neutral-200 bg-white text-primary-500 hover:bg-neutral-100'
@@ -387,20 +381,19 @@ export default function DashboardUmkmPage() {
                 </section>
               </div>
 
-              {/* KOLOM KANAN */}
-              <div className="flex flex-col gap-5 lg:col-span-5">
-                {/* RINGKASAN PENJUALAN 7 HARI */}
+              {/* Penjualan 7 Hari & Pengemasan */}
+              <div className="flex min-w-0 flex-col gap-6 lg:col-span-5">
                 <section className="rounded-2xl border border-neutral-200 bg-white p-6">
-                  <div className="mb-4 border-b border-neutral-200 pb-3">
+                  <div className="mb-4 border-b border-neutral-200 pb-3.5">
                     <h2 className="text-body-1 font-bold text-primary-500">
                       Penjualan 7 Hari Terakhir
                     </h2>
                     <p className="text-body-3 text-neutral-400">
-                      Produk terlaris: Nasi Gurih Original
+                      Terlaris: Nasi Gurih Original
                     </p>
                   </div>
 
-                  <div className="flex h-28 items-end justify-between gap-2 pt-2">
+                  <div className="flex h-28 items-end justify-between gap-2 rounded-xl border border-neutral-200/80 bg-neutral-100/60 px-3 pt-4 pb-2">
                     {WEEKLY_SALES.map((item) => (
                       <div
                         key={item.day}
@@ -408,7 +401,7 @@ export default function DashboardUmkmPage() {
                       >
                         <div
                           title={`${item.day}: ${item.amount}`}
-                          className={`w-full max-w-[24px] rounded-t transition-colors ${
+                          className={`w-full max-w-[24px] rounded-md transition-colors ${
                             item.height
                           } ${
                             item.peak
@@ -424,29 +417,28 @@ export default function DashboardUmkmPage() {
                   </div>
                 </section>
 
-                {/* PANDUAN PENGEMASAN */}
                 <section className="rounded-2xl border border-neutral-200 bg-white p-6">
                   <h2 className="mb-3 border-b border-neutral-200 pb-3 text-body-1 font-bold text-primary-500">
                     Standar Pengemasan BUMDes
                   </h2>
 
-                  <ul className="space-y-3 text-body-3 text-neutral-400">
-                    <li>
+                  <ul className="space-y-2.5 text-body-3 text-neutral-400">
+                    <li className="rounded-xl border border-neutral-200/80 bg-neutral-100/60 p-3">
                       <span className="font-semibold text-neutral-500">
-                        Produk kering & kemasan:{' '}
+                        Produk kering &amp; kemasan:{' '}
                       </span>
-                      Lapisi bubble wrap dan gunakan kardus yang rapat agar aman selama pengiriman.
+                      Gunakan bubble wrap dan kardus yang rapat.
                     </li>
-                    <li>
+                    <li className="rounded-xl border border-neutral-200/80 bg-neutral-100/60 p-3">
                       <span className="font-semibold text-neutral-500">
                         Hasil panen segar:{' '}
                       </span>
-                      Gunakan kemasan berlubang sirkulasi udara agar tidak mudah layu.
+                      Pakai kemasan berlubang agar sirkulasi udara terjaga.
                     </li>
                   </ul>
 
                   <p className="mt-4 border-t border-neutral-200 pt-3 text-body-3 text-tertiary-400">
-                    Dana pembeli ditahan aman di Rekening Bersama DesaKita hingga pesanan diterima.
+                    Dana pembeli aman di Rekening Bersama DesaKita hingga pesanan diterima.
                   </p>
                 </section>
               </div>

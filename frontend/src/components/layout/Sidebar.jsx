@@ -1,50 +1,53 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { getStoredUser } from '../../services/api';
 
-const SidebarMenu = () => {
-  const user = getStoredUser();
+const MENU_ITEMS = [
+  { id: 'beranda', label: 'Beranda', to: '/beranda' },
+  { id: 'toko', label: 'Toko', to: '/toko' },
+  { id: 'keranjang', label: 'Keranjang', to: '/keranjang' },
+  { id: 'pesanan', label: 'Pesanan', to: '/pesanan' },
+  { id: 'profil', label: 'Profil', to: '/profil' },
+  { id: 'pengaturan', label: 'Pengaturan', to: '/pengaturan' },
+];
 
-  const menuItems = [
-    { label: 'Beranda', path: '/beranda' },
-    { label: 'Toko', path: '/toko' },
-    { label: 'Keranjang', path: '/keranjang' },
-    { label: 'Pesanan', path: '/pesanan' },
-    { label: 'Profil', path: '/profil' },
-    { label: 'Pengaturan', path: '/pengaturanumum' },
-    ...(user?.role === 'admin'
-      ? [{ label: 'Dashboard Admin', path: '/dashboard_admin' }]
-      : []),
-  ];
+export default function SidebarMenu({ activeId: controlledActiveId, onSelect }) {
+  const [internalActive, setInternalActive] = useState('beranda');
+  const activeId = controlledActiveId ?? internalActive;
+
+  const handleClick = (id) => {
+    setInternalActive(id);
+    onSelect?.(id);
+  };
 
   return (
-    <aside className="w-full md:w-64 shrink-0 md:sticky md:top-24 bg-neutral-100 rounded-[24px] p-7 shadow-small border border-slate-200/70">
-      {/* Header Title */}
-      <h2 className="font-primary text-heading-2 font-bold text-primary-500 tracking-tight mb-6">
+    <aside className="w-full max-w-[280px] rounded-[28px] bg-[#EEF2F9] px-6 py-8 shadow-[0_18px_38px_-10px_rgba(15,23,42,0.16),0_6px_16px_-4px_rgba(15,23,42,0.08)]">
+      <h2 className="px-4 text-[34px] font-bold leading-tight tracking-tight text-[#082567]">
         Menu
       </h2>
 
-      {/* Navigation List */}
-      <nav>
-        <ul className="divide-y divide-[#CBD5E1] border-t border-[#CBD5E1]">
-          {menuItems.map((item) => (
-            <li key={item.path}>
-              <NavLink
-                to={item.path}
-                className={({ isActive }) =>
-                  `block w-full text-left py-4 text-body-1 text-primary-500 transition-colors duration-150 hover:opacity-75 ${
-                    isActive ? 'font-bold' : 'font-normal'
-                  }`
-                }
-              >
-                {item.label}
-              </NavLink>
-            </li>
-          ))}
+      <nav aria-label="Menu navigasi" className="mt-6">
+        <ul className="space-y-1.5">
+          {MENU_ITEMS.map((item) => {
+            const isActive = item.id === activeId;
+
+            return (
+              <li key={item.id}>
+                <NavLink
+                  to={item.to}
+                  onClick={() => handleClick(item.id)}
+                  className={`block rounded-2xl px-4 py-3.5 text-[18px] leading-snug transition-colors ${
+                    isActive
+                      ? 'bg-[#D6E4FA] font-bold text-[#082567]'
+                      : 'font-medium text-[#0F296B] hover:bg-[#E1EAF8]'
+                  }`}
+                >
+                  {item.label}
+                </NavLink>
+              </li>
+            );
+          })}
         </ul>
       </nav>
     </aside>
   );
-};
-
-export default SidebarMenu;
+}
