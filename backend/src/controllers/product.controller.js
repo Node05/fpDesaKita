@@ -1,8 +1,16 @@
-const pool = require('../config/db');
+const pool = require("../config/db");
 
 async function getProducts(req, res) {
   try {
-    const { search, category, umkm_id } = req.query;
+    const {
+      search,
+      category,
+      category_id,
+      umkm_id,
+      min_price,
+      max_price,
+      sort,
+    } = req.query;
     const conditions = [
       "p.moderation_status = 'approved'",
       "p.availability = 'available'",
@@ -12,7 +20,9 @@ async function getProducts(req, res) {
 
     if (search) {
       params.push(`%${search}%`);
-      conditions.push(`(p.name ILIKE $${params.length} OR p.description ILIKE $${params.length})`);
+      conditions.push(
+        `(p.name ILIKE $${params.length} OR p.description ILIKE $${params.length})`,
+      );
     }
 
     if (category) {
@@ -20,9 +30,33 @@ async function getProducts(req, res) {
       conditions.push(`c.slug = $${params.length}`);
     }
 
+    if (category_id) {
+      params.push(Number(category_id));
+      conditions.push(`p.category_id = $${params.length}`);
+    }
+
     if (umkm_id) {
-      params.push(umkm_id);
+      params.push(Number(umkm_id));
       conditions.push(`p.umkm_id = $${params.length}`);
+    }
+
+    if (min_price !== undefined && min_price !== "") {
+      params.push(Number(min_price));
+      conditions.push(`p.price >= $${params.length}`);
+    }
+
+    if (max_price !== undefined && max_price !== "") {
+      params.push(Number(max_price));
+      conditions.push(`p.price <= $${params.length}`);
+    }
+
+    let orderBy = "p.is_featured DESC, p.created_at DESC"; // default
+    if (sort === "price_asc") {
+      orderBy = "p.price ASC";
+    } else if (sort === "price_desc") {
+      orderBy = "p.price DESC";
+    } else if (sort === "newest") {
+      orderBy = "p.created_at DESC";
     }
 
     const query = `
@@ -52,14 +86,16 @@ async function getProducts(req, res) {
         ORDER BY is_primary DESC, id ASC
         LIMIT 1
       ) pi ON true
-      WHERE ${conditions.join(' AND ')}
-      ORDER BY p.is_featured DESC, p.created_at DESC
+      WHERE ${conditions.join(" AND ")}
+      ORDER BY ${orderBy}
     `;
 
     const result = await pool.query(query, params);
     res.json(result.rows);
   } catch (err) {
-    res.status(500).json({ error: 'Gagal mengambil data produk', detail: err.message });
+    res
+      .status(500)
+      .json({ error: "Gagal mengambil data produk", detail: err.message });
   }
 }
 
@@ -106,11 +142,11 @@ async function getProductBySlug(req, res) {
         AND u.status = 'active'
       LIMIT 1
       `,
-      [slug]
+      [slug],
     );
 
     if (productResult.rows.length === 0) {
-      return res.status(404).json({ error: 'Produk tidak ditemukan.' });
+      return res.status(404).json({ error: "Produk tidak ditemukan." });
     }
 
     const product = productResult.rows[0];
@@ -122,7 +158,7 @@ async function getProductBySlug(req, res) {
       WHERE product_id = $1
       ORDER BY is_primary DESC, id ASC
       `,
-      [product.id]
+      [product.id],
     );
 
     res.json({
@@ -130,7 +166,9 @@ async function getProductBySlug(req, res) {
       images: imagesResult.rows.map((img) => img.image_path),
     });
   } catch (err) {
-    res.status(500).json({ error: 'Gagal mengambil detail produk', detail: err.message });
+    res
+      .status(500)
+      .json({ error: "Gagal mengambil detail produk", detail: err.message });
   }
 }
 
