@@ -14,31 +14,59 @@ export default function Register() {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
     if (error) setError('');
+    if (fieldErrors[name]) {
+      setFieldErrors((prev) => ({ ...prev, [name]: '' }));
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const nextFieldErrors = {};
+    const trimmedNama = formData.nama.trim();
+    const trimmedEmail = formData.email.trim();
+
+    if (!trimmedNama) {
+      nextFieldErrors.nama = 'Nama lengkap wajib diisi.';
+    }
+
+    if (!trimmedEmail) {
+      nextFieldErrors.email = 'Email wajib diisi.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      nextFieldErrors.email = 'Format email tidak valid.';
+    }
+
+    if (!formData.password) {
+      nextFieldErrors.password = 'Password wajib diisi.';
+    } else if (formData.password.length < 6) {
+      nextFieldErrors.password = 'Password minimal 6 karakter.';
+    }
+
+    if (!formData.confirmPassword) {
+      nextFieldErrors.confirmPassword = 'Konfirmasi password wajib diisi.';
+    } else if (formData.password !== formData.confirmPassword) {
+      nextFieldErrors.confirmPassword = 'Konfirmasi password tidak cocok.';
+    }
+
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors);
+      setError('');
+      return;
+    }
+
+    setFieldErrors({});
     setError('');
-
-    if (formData.password.length < 6) {
-      setError('Password minimal 6 karakter.');
-      return;
-    }
-
-    if (formData.password !== formData.confirmPassword) {
-      setError('Konfirmasi password tidak cocok.');
-      return;
-    }
 
     try {
       setLoading(true);
       await registerUser({
-        name: formData.nama.trim(),
-        email: formData.email.trim(),
+        name: trimmedNama,
+        email: trimmedEmail,
         password: formData.password,
       });
 
@@ -59,7 +87,7 @@ export default function Register() {
       title="Mulai Bersama DesaKita"
       subtitle="Daftar sekali untuk belanja produk lokal desa, dan kamu juga bisa buka toko UMKM kapan saja lewat pengaturan profil."
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 w-full">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5 w-full">
         <div className="mb-1">
           <h2 className="text-2xl font-primary font-bold text-primary-500 tracking-tight">
             Buat Akun Baru
@@ -84,7 +112,7 @@ export default function Register() {
           value={formData.nama}
           onChange={handleChange}
           disabled={loading}
-          required
+          error={fieldErrors.nama}
         />
 
         <Input
@@ -96,7 +124,7 @@ export default function Register() {
           value={formData.email}
           onChange={handleChange}
           disabled={loading}
-          required
+          error={fieldErrors.email}
         />
 
         <Input
@@ -105,11 +133,10 @@ export default function Register() {
           name="password"
           placeholder="Minimal 6 karakter"
           autoComplete="new-password"
-          minLength={6}
           value={formData.password}
           onChange={handleChange}
           disabled={loading}
-          required
+          error={fieldErrors.password}
         />
 
         <Input
@@ -118,11 +145,10 @@ export default function Register() {
           name="confirmPassword"
           placeholder="Ulangi password"
           autoComplete="new-password"
-          minLength={6}
           value={formData.confirmPassword}
           onChange={handleChange}
           disabled={loading}
-          required
+          error={fieldErrors.confirmPassword}
         />
 
         <button

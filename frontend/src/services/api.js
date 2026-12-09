@@ -42,12 +42,18 @@ export async function apiRequest(endpoint, options = {}) {
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
-    if (response.status === 401 && token && !endpoint.startsWith('/api/auth/login')) {
+    if (
+      response.status === 401 &&
+      token &&
+      !endpoint.startsWith('/api/auth/login') &&
+      !endpoint.startsWith('/api/auth/admin/')
+    ) {
       clearAuthSession();
     }
     const message = data?.error || data?.message || `Request gagal (${response.status})`;
     const error = new Error(message);
     error.status = response.status;
+    error.data = data;
     throw error;
   }
 
@@ -63,6 +69,26 @@ export const registerUser = (payload) =>
 
 export const loginUser = (payload) =>
   apiRequest('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const getAdminChallenge = () => apiRequest('/api/auth/admin/challenge');
+
+export const loginAdminStep1 = (payload) =>
+  apiRequest('/api/auth/admin/login', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const verifyAdminOtp = (payload) =>
+  apiRequest('/api/auth/admin/verify-otp', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const resendAdminOtp = (payload) =>
+  apiRequest('/api/auth/admin/resend-otp', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
@@ -148,12 +174,73 @@ export const logAdminSieExport = (payload) =>
     body: JSON.stringify(payload),
   });
 
-export const cancelOrder = (orderCode) =>
+export const getAdminSieAiBriefing = (payload = {}) =>
+  apiRequest('/api/admin/sie/ai-briefing', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const cancelOrder = (orderCode, reason = '') =>
   apiRequest(`/api/payments/orders/${encodeURIComponent(orderCode)}/cancel`, {
     method: 'POST',
+    body: JSON.stringify({ reason }),
   });
 
 export const verifyOrderPayment = (orderCode) =>
   apiRequest(`/api/payments/orders/${encodeURIComponent(orderCode)}/verify`, {
     method: 'POST',
   });
+
+// Chat (Real-Time Buyer <-> Seller)
+export const createOrGetChatConversation = (payload) =>
+  apiRequest('/api/chat/conversations', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const getChatConversations = (q = '') => {
+  const query = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : '';
+  return apiRequest(`/api/chat/conversations${query}`);
+};
+
+export const getChatMessages = (conversationId, { beforeId, limit = 30 } = {}) => {
+  const sp = new URLSearchParams();
+  if (beforeId) sp.set('beforeId', beforeId);
+  if (limit) sp.set('limit', limit);
+  const qs = sp.toString();
+  return apiRequest(`/api/chat/conversations/${conversationId}/messages${qs ? `?${qs}` : ''}`);
+};
+
+export const sendChatMessage = (conversationId, payload) =>
+  apiRequest(`/api/chat/conversations/${conversationId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export async function uploadChatImage(conversationId, file, content = '') {
+  const token = getAuthToken();
+  const formData = new FormData();
+  formData.append('image', file);
+  if (content.trim()) formData.append('content', content.trim());
+
+  const response = await fetch(
+    `${API_BASE_URL}/api/chat/conversations/${conversationId}/attachments`,
+    {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: formData,
+    }
+  );
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(data?.error || `Gagal mengunggah gambar (${response.status})`);
+  }
+  return data;
+}
+
+export const markChatRead = (conversationId) =>
+  apiRequest(`/api/chat/conversations/${conversationId}/read`, {
+    method: 'PATCH',
+  });
+
+export const getChatUnreadCount = () => apiRequest('/api/chat/unread-count');

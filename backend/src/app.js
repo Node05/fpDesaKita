@@ -1,12 +1,36 @@
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const apiRoutes = require('./routes');
+const { getAllowedOrigins } = require('./socket/chat.socket');
 
 const app = express();
+const allowedOrigins = getAllowedOrigins();
 
-// Middleware global
-app.use(cors());
-app.use(express.json());
+// CORS terbatas ke origin aplikasi yang diizinkan
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Origin tidak diizinkan oleh kebijakan CORS.'));
+    },
+    credentials: true,
+  })
+);
+app.use(express.json({ limit: '1mb' }));
+
+// Static serving untuk lampiran gambar chat dengan header aman
+app.use(
+  '/uploads/chat',
+  (req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Disposition', 'inline');
+    next();
+  },
+  express.static(path.resolve(__dirname, '../uploads/chat'))
+);
 
 // Route cek server
 app.get('/', (req, res) => {

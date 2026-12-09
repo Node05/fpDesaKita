@@ -4,6 +4,7 @@ import Navbar from "../../components/layout/Navbar";
 import Footer from "../../components/layout/Footer";
 import QuantitySelector from "../../components/ui/QuantitySelector";
 import {
+  createOrGetChatConversation,
   getAuthToken,
   getProductBySlug,
   getProducts,
@@ -75,6 +76,8 @@ export default function DetailProduk() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [startingChat, setStartingChat] = useState(false);
+
   const [storeProducts, setStoreProducts] = useState([]);
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [isFallbackRelated, setIsFallbackRelated] = useState(false);
@@ -190,6 +193,29 @@ export default function DetailProduk() {
     if (!product) return;
     addToCart(product, quantity);
     navigate("/keranjang");
+  };
+
+  const handleChatSeller = async () => {
+    if (!product || startingChat) return;
+    if (!getAuthToken()) {
+      navigate("/login");
+      return;
+    }
+    setStartingChat(true);
+    setNotice("");
+    try {
+      const res = await createOrGetChatConversation({
+        umkmId: product.umkm_id,
+        productId: product.id,
+      });
+      if (res?.conversationId) {
+        navigate(`/chat/${res.conversationId}`);
+      }
+    } catch (err) {
+      setNotice(err.message || "Gagal membuka percakapan dengan penjual.");
+    } finally {
+      setStartingChat(false);
+    }
   };
 
   const formatWhatsAppUrl = (phone, productName) => {
@@ -475,7 +501,7 @@ export default function DetailProduk() {
                   </div>
                 )}
 
-                {/* button */}
+                {/* Tombol Aksi */}
                 <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
                     type="button"
@@ -506,6 +532,31 @@ export default function DetailProduk() {
                     <span>Beli Sekarang</span>
                   </button>
                 </div>
+
+                {/* Tombol Chat Penjual (Real-Time DesaKita Chat) */}
+                <button
+                  type="button"
+                  disabled={startingChat}
+                  onClick={handleChatSeller}
+                  className="mt-3 w-full h-10 rounded-lg border border-primary-300 bg-white hover:bg-primary-100/20 text-primary-500 font-primary font-semibold text-body-3 inline-flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+                >
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z"
+                    />
+                  </svg>
+                  <span>
+                    {startingChat ? "Membuka chat..." : "Chat Penjual"}
+                  </span>
+                </button>
 
                 {product.umkm_phone && (
                   <a
@@ -576,10 +627,10 @@ export default function DetailProduk() {
                     {Array.from({ length: 4 }).map((_, idx) => (
                       <div
                         key={idx}
-                        className="rounded-xl border border-neutral-200 overflow-hidden bg-white"
+                        className="rounded-2xl border border-neutral-200 p-3.5 bg-white"
                       >
-                        <div className="w-full aspect-square bg-neutral-100" />
-                        <div className="p-3.5 space-y-2.5">
+                        <div className="w-full aspect-square rounded-xl bg-neutral-100" />
+                        <div className="mt-3 space-y-2.5">
                           <div className="h-3 bg-neutral-100 rounded w-1/3" />
                           <div className="h-4 bg-neutral-100 rounded w-4/5" />
                           <div className="h-5 bg-neutral-100 rounded w-1/2 mt-3" />
@@ -631,10 +682,10 @@ export default function DetailProduk() {
                     {Array.from({ length: 4 }).map((_, idx) => (
                       <div
                         key={idx}
-                        className="rounded-xl border border-neutral-200 overflow-hidden bg-white"
+                        className="rounded-2xl border border-neutral-200 p-3.5 bg-white"
                       >
-                        <div className="w-full aspect-square bg-neutral-100" />
-                        <div className="p-3.5 space-y-2.5">
+                        <div className="w-full aspect-square rounded-xl bg-neutral-100" />
+                        <div className="mt-3 space-y-2.5">
                           <div className="h-3 bg-neutral-100 rounded w-1/3" />
                           <div className="h-4 bg-neutral-100 rounded w-4/5" />
                           <div className="h-5 bg-neutral-100 rounded w-1/2 mt-3" />

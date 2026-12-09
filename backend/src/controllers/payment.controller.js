@@ -477,6 +477,7 @@ async function listOrders(req, res) {
         o.total_amount::float AS total_amount,
         o.payment_method,
         o.payment_status,
+        o.cancel_reason,
         o.qris_url,
         o.qris_string,
         o.created_at,
@@ -549,12 +550,18 @@ async function cancelOrder(req, res) {
       }
     }
 
+    const cancelReason = String(req.body?.reason || '').trim().slice(0, 160) || null;
+
     await pool.query(
-      "UPDATE orders SET payment_status = 'failed', updated_at = NOW() WHERE order_code = $1",
-      [orderCode]
+      "UPDATE orders SET payment_status = 'failed', cancel_reason = $1, updated_at = NOW() WHERE order_code = $2",
+      [cancelReason, orderCode]
     );
 
-    res.json({ order_code: orderCode, payment_status: 'failed' });
+    res.json({
+      order_code: orderCode,
+      payment_status: 'failed',
+      cancel_reason: cancelReason,
+    });
   } catch (err) {
     res.status(500).json({ error: 'Gagal membatalkan pesanan.', detail: err.message });
   }

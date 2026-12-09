@@ -3,7 +3,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Footer from '../../components/layout/Footer';
 import Reveal from '../../components/ui/Reveal';
-import { getAuthToken, getUmkmBySlug } from '../../services/api';
+import {
+  createOrGetChatConversation,
+  getAuthToken,
+  getUmkmBySlug,
+} from '../../services/api';
 import { addToCart } from '../../services/cart';
 
 const defaultStoreImage =
@@ -108,10 +112,21 @@ export default function DetailToko() {
     setNotice(`Berhasil menambahkan 1x ${product.name} ke keranjang.`);
   };
 
-  const handleInAppChat = () => {
-    setNotice(
-      'Fitur chat dalam aplikasi segera hadir. Untuk sementara Anda juga bisa melihat kontak atau lokasi toko di bawah.'
-    );
+  const handleInAppChat = async () => {
+    if (!store?.id) return;
+    if (!getAuthToken()) {
+      navigate('/login');
+      return;
+    }
+    try {
+      setNotice('');
+      const res = await createOrGetChatConversation({ umkmId: store.id });
+      if (res?.conversationId) {
+        navigate(`/chat/${res.conversationId}`);
+      }
+    } catch (err) {
+      setNotice(err.message || 'Gagal memulai percakapan dengan toko ini.');
+    }
   };
 
   const isLoggedIn = Boolean(getAuthToken());

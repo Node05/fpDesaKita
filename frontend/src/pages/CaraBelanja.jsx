@@ -7,43 +7,50 @@ const STEPS = [
   {
     id: 'daftar',
     title: 'Bagaimana cara daftar atau masuk ke DesaKita?',
-    short: 'Daftar atau masuk akun',
-    text: 'Buat akun dengan nama, email, dan kata sandi. Kalau sudah punya akun, tinggal masuk menggunakan email dan kata sandi yang terdaftar.',
-    link: { label: 'Buka halaman daftar', to: '/register', loggedInTo: '/beranda', loggedInLabel: 'Ke beranda' },
+    short: 'Daftar & masuk akun',
+    text: 'Buat akun melalui halaman Daftar dengan nama lengkap, email aktif, dan kata sandi. Setelah masuk, Anda juga bisa memperbarui kata sandi dan preferensi notifikasi kapan saja melalui menu Pengaturan.',
+    link: { label: 'Buka halaman daftar', to: '/register', loggedInTo: '/pengaturanumum', loggedInLabel: 'Buka pengaturan akun' },
   },
   {
     id: 'pilih-produk',
     title: 'Bagaimana cara mencari produk dan toko UMKM?',
-    short: 'Pilih produk & toko',
-    text: 'Cari lewat kolom pencarian, pilih kategori unggulan, atau lihat daftar toko UMKM. Setiap toko dilengkapi alamat yang bisa dibuka langsung di Google Maps.',
-    link: { label: 'Lihat daftar toko', to: '/toko', loggedInTo: '/beranda', loggedInLabel: 'Lihat produk' },
+    short: 'Cari produk & toko',
+    text: 'Gunakan kolom pencarian di bagian atas dari halaman mana saja, pilih kategori komoditas di Beranda, atau jelajahi daftar Toko UMKM. Setiap toko dilengkapi informasi lokasi yang dapat dibuka langsung di Google Maps.',
+    link: { label: 'Lihat daftar toko', to: '/toko', loggedInTo: '/beranda', loggedInLabel: 'Jelajahi produk' },
+  },
+  {
+    id: 'chat-penjual',
+    title: 'Bagaimana cara chat langsung dengan penjual sebelum membeli?',
+    short: 'Chat langsung penjual',
+    text: 'Tekan tombol Chat Penjual di halaman detail produk atau Chat Toko di halaman toko. Percakapan langsung terhubung secara real-time lengkap dengan kartu produk, fitur kirim foto, indikator mengetik, dan status dibaca. Anda juga dapat membuka jendela chat kapan saja melalui ikon chat di pojok kanan bawah.',
+    link: { label: 'Lihat daftar toko', to: '/toko', loggedInTo: '/chat', loggedInLabel: 'Buka Chat DesaKita' },
   },
   {
     id: 'keranjang',
     title: 'Bagaimana cara mengatur barang di keranjang?',
-    short: 'Masukkan ke keranjang',
-    text: 'Tekan tombol keranjang di produk. Di halaman keranjang, barang dikelompokkan per toko dan jumlahnya bisa diubah. Centang barang atau toko yang mau dibayar.',
+    short: 'Kelola keranjang belanja',
+    text: 'Tekan tombol tambah ke keranjang pada produk yang diinginkan. Di halaman Keranjang, barang dikelompokkan per toko UMKM sehingga Anda bisa mengatur jumlah, menghapus item dengan konfirmasi aman, dan mencentang produk yang ingin dibayar.',
     link: { label: 'Buka keranjang', to: '/keranjang', loggedInTo: '/keranjang', loggedInLabel: 'Buka keranjang' },
   },
   {
     id: 'alamat-kurir',
-    title: 'Bagaimana cara mengisi alamat, pilih kurir, dan pakai voucher?',
+    title: 'Bagaimana cara mengisi alamat, memilih kurir, dan memakai voucher?',
     short: 'Alamat, kurir & voucher',
-    text: 'Di halaman pembayaran, cek alamat penerima lalu pilih kurir: Kurir Desa / Reguler (Rp 15.000) atau Pengiriman Cepat / Kargo (Rp 30.000). Jika punya kode voucher seperti DESEMBERCERIA atau DESAKITA, masukkan di kolom voucher.',
+    text: 'Di halaman Pembayaran, periksa nama penerima dan alamat lengkap lalu pilih layanan pengiriman: Kurir Desa / Reguler (Rp 15.000) atau Pengiriman Cepat / Kargo (Rp 30.000). Jika memiliki kode voucher seperti DESEMBERCERIA atau DESAKITA, masukkan sebelum menekan Bayar Sekarang.',
     link: { label: 'Ke halaman pembayaran', to: '/pembayaran', loggedInTo: '/pembayaran', loggedInLabel: 'Ke halaman pembayaran' },
   },
   {
     id: 'bayar-qris',
-    title: 'Bagaimana cara membayar lewat QRIS DesaKita?',
-    short: 'Bayar lewat QRIS',
-    text: 'Tekan Bayar Sekarang, lalu scan kode QRIS dari aplikasi bank atau e-wallet apa saja (atau tekan Unduh QRIS). Setelah transfer selesai, tekan Saya Sudah Bayar.',
+    title: 'Bagaimana cara membayar lewat QRIS otomatis DesaKita?',
+    short: 'Bayar lewat QRIS otomatis',
+    text: 'Setelah menekan Bayar Sekarang, Anda akan diarahkan ke halaman checkout QRIS resmi DesaKita yang terhubung langsung dengan Midtrans. Pindai kode QRIS menggunakan DANA, OVO, ShopeePay, atau aplikasi m-banking apa saja (tersedia juga tombol Unduh QR). Status pembayaran dicek otomatis setiap beberapa detik dan langsung berubah menjadi Lunas tanpa perlu unggah bukti transfer — atau tekan Konfirmasi Pembayaran untuk pengecekan instan.',
     link: { label: 'Pelajari transaksi escrow', to: '/transaksi-escrow', loggedInTo: '/pesanan', loggedInLabel: 'Lihat pesanan saya' },
   },
   {
     id: 'pantau-pesanan',
-    title: 'Bagaimana cara memantau verifikasi dan pengiriman pesanan?',
-    short: 'Pantau pesanan',
-    text: 'Pembayaran kami cek setiap hari. Dananya ditahan dulu di Rekening Bersama DesaKita dan baru diteruskan ke penjual setelah barang Anda terima. Statusnya bisa dilihat kapan saja di menu Pesanan.',
+    title: 'Bagaimana cara memantau atau membatalkan pesanan?',
+    short: 'Pantau & batalkan pesanan',
+    text: 'Pantau status pesanan (Belum Dibayar, Lunas, hingga Dibatalkan) di menu Pesanan. Dana transaksi yang sudah Lunas ditahan aman di Rekening Bersama (Escrow) DesaKita sampai pesanan diterima. Jika pesanan masih Belum Dibayar, Anda dapat membatalkannya sendiri dengan memilih alasan pembatalan.',
     link: { label: 'Lihat pesanan saya', to: '/pesanan', loggedInTo: '/pesanan', loggedInLabel: 'Lihat pesanan saya' },
   },
 ];
@@ -76,30 +83,35 @@ export default function CaraBelanja() {
   return (
     <CareLayout
       title="Cara Belanja"
+      subtitle="Panduan lengkap mulai dari mencari produk UMKM, chat penjual, hingga pembayaran QRIS otomatis."
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
     >
-      {/* Sub Topik */}
+      {/* Ringkasan Alur Cepat — Flat Editorial Index */}
       {!searchQuery && (
-        <section className="pb-6">
-          <h2 className="text-body-1 font-bold text-primary-500">Sub Topik</h2>
-          <ul className="mt-3 space-y-1.5 list-disc pl-5 text-body-2 marker:text-neutral-300">
-            {STEPS.map((step) => (
-              <li key={step.id}>
-                <button
-                  type="button"
-                  onClick={() => handleJump(step.id)}
-                  className="text-primary-300 hover:text-primary-400 hover:underline text-left cursor-pointer"
-                >
-                  {step.short}
-                </button>
-              </li>
+        <section className="pb-7">
+          <h2 className="text-[12px] font-bold uppercase tracking-[0.08em] text-neutral-400">
+            Daftar Panduan
+          </h2>
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-8">
+            {STEPS.map((step, index) => (
+              <button
+                key={step.id}
+                type="button"
+                onClick={() => handleJump(step.id)}
+                className="flex items-baseline gap-3 border-b border-neutral-200/80 py-2.5 text-left text-body-2 text-neutral-500 transition hover:text-primary-400 cursor-pointer group"
+              >
+                <span className="text-[12px] font-semibold text-neutral-400 group-hover:text-primary-400 tabular-nums">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <span className="font-medium truncate">{step.short}</span>
+              </button>
             ))}
-          </ul>
+          </div>
         </section>
       )}
 
-      {/* Daftar Pertanyaan / Langkah Buka-Tutup */}
+      {/* Daftar Pertanyaan Buka-Tutup */}
       {filteredSteps.length === 0 ? (
         <p className="py-8 text-body-2 text-neutral-400">
           Tidak ditemukan topik yang cocok dengan "{searchQuery}".
@@ -120,10 +132,10 @@ export default function CaraBelanja() {
                   className="w-full flex items-center justify-between gap-4 py-4 text-left cursor-pointer group"
                 >
                   <span
-                    className={`text-body-2 font-medium transition ${
+                    className={`text-body-2 transition ${
                       isOpen
                         ? 'text-primary-500 font-semibold'
-                        : 'text-neutral-500 group-hover:text-primary-400'
+                        : 'font-medium text-neutral-500 group-hover:text-primary-400'
                     }`}
                   >
                     {step.title}
@@ -142,13 +154,14 @@ export default function CaraBelanja() {
                 </button>
 
                 {isOpen && (
-                  <div className="pb-5 pr-6 text-body-2 text-neutral-400 leading-7">
+                  <div className="pb-5 pr-4 text-body-2 text-neutral-400 leading-7">
                     <p>{step.text}</p>
                     <Link
                       to={to}
-                      className="mt-2.5 inline-block font-semibold text-primary-400 hover:underline"
+                      className="mt-3 inline-flex items-center gap-1 font-semibold text-primary-400 hover:underline"
                     >
-                      {label} →
+                      <span>{label}</span>
+                      <span>&rarr;</span>
                     </Link>
                   </div>
                 )}

@@ -13,22 +13,53 @@ export default function Login() {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [adminPortalRequired, setAdminPortalRequired] = useState(false);
   const [info, setInfo] = useState(location.state?.successMessage || '');
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-    if (error) setError('');
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    if (error) {
+      setError('');
+      setAdminPortalRequired(false);
+    }
+    if (fieldErrors[name]) {
+      setFieldErrors((prev) => ({ ...prev, [name]: '' }));
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const nextFieldErrors = {};
+    const trimmedEmail = formData.email.trim();
+
+    if (!trimmedEmail) {
+      nextFieldErrors.email = 'Email wajib diisi.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      nextFieldErrors.email = 'Format email tidak valid.';
+    }
+
+    if (!formData.password) {
+      nextFieldErrors.password = 'Password wajib diisi.';
+    }
+
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors);
+      setError('');
+      setAdminPortalRequired(false);
+      return;
+    }
+
+    setFieldErrors({});
     setError('');
+    setAdminPortalRequired(false);
     setInfo('');
 
     try {
       setLoading(true);
       const data = await loginUser({
-        email: formData.email.trim(),
+        email: trimmedEmail,
         password: formData.password,
       });
 
@@ -39,6 +70,7 @@ export default function Login() {
         : '/beranda';
       navigate(destination, { replace: true });
     } catch (err) {
+      setAdminPortalRequired(Boolean(err?.data?.adminPortalRequired));
       setError(err.message || 'Gagal masuk. Periksa kembali email dan password Anda.');
     } finally {
       setLoading(false);
@@ -50,7 +82,7 @@ export default function Login() {
       title="Selamat Datang Kembali"
       subtitle="Masuk untuk menjelajahi katalog komoditas panen dan produk UMKM desa."
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4 w-full">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4 w-full">
         <div className="mb-1">
           <h2 className="text-2xl font-primary font-bold text-primary-500 tracking-tight">
             Masuk ke Akun
@@ -68,7 +100,15 @@ export default function Login() {
 
         {error && (
           <div className="text-body-3 font-primary text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">
-            {error}
+            <p>{error}</p>
+            {adminPortalRequired && (
+              <Link
+                to="/admin/login"
+                className="mt-1.5 inline-block font-bold text-primary-500 underline hover:text-primary-400"
+              >
+                Buka Portal Login Admin &rarr;
+              </Link>
+            )}
           </div>
         )}
 
@@ -81,7 +121,7 @@ export default function Login() {
           value={formData.email}
           onChange={handleChange}
           disabled={loading}
-          required
+          error={fieldErrors.email}
         />
 
         {/* Field Password + Lupa Password Sejajar */}
@@ -112,7 +152,7 @@ export default function Login() {
             value={formData.password}
             onChange={handleChange}
             disabled={loading}
-            required
+            error={fieldErrors.password}
           />
         </div>
 

@@ -45,14 +45,21 @@ export function ProtectedRoute({ allowedRoles }) {
     };
   }, [token]);
 
+  const isAdminOnlyRoute =
+    Array.isArray(allowedRoles) &&
+    allowedRoles.length === 1 &&
+    allowedRoles[0] === 'admin';
+
   if (!token || !authValid) {
     return (
       <Navigate
-        to="/login"
+        to={isAdminOnlyRoute ? '/admin/login' : '/login'}
         replace
         state={{
           from: location,
-          successMessage: 'Silakan masuk terlebih dahulu untuk mengakses halaman ini.',
+          ...(isAdminOnlyRoute
+            ? { infoMessage: 'Silakan masuk melalui Portal Admin untuk melanjutkan.' }
+            : { successMessage: 'Silakan masuk terlebih dahulu untuk mengakses halaman ini.' }),
         }}
       />
     );
@@ -71,9 +78,15 @@ export function ProtectedRoute({ allowedRoles }) {
 
 export function GuestRoute() {
   const token = getAuthToken();
+  const user = getStoredUser();
 
   if (token) {
-    return <Navigate to="/beranda" replace />;
+    return (
+      <Navigate
+        to={user?.role === 'admin' ? '/dashboard_admin' : '/beranda'}
+        replace
+      />
+    );
   }
 
   return <Outlet />;

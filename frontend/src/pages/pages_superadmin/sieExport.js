@@ -88,7 +88,7 @@ export async function exportSieToExcel(sieData, appliedFilter) {
   }).catch(() => {});
 }
 
-export async function exportSieToPdf(sieData, appliedFilter) {
+export async function exportSieToPdf(sieData, appliedFilter, aiBriefing = null) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
   const { executiveOverview: ov, umkmIntelligence: ui, productIntelligence: pi, financialIntelligence: fi, executiveInsights: insights, meta } = sieData;
 
@@ -105,9 +105,44 @@ export async function exportSieToPdf(sieData, appliedFilter) {
   );
   doc.text(`Pembaruan data: ${formatDateTime(meta.generatedAt)}`, 40, 78);
 
+  let nextStartY = 94;
+
+  // Ringkasan Eksekutif AI (jika tersedia)
+  if (aiBriefing?.summary) {
+    doc.setFontSize(11);
+    doc.setTextColor(0, 38, 89);
+    doc.text(
+      `Ringkasan Eksekutif (${aiBriefing.source === 'gemini' ? aiBriefing.model : 'Analisis Otomatis'})`,
+      40,
+      nextStartY + 4
+    );
+
+    doc.setFontSize(9);
+    doc.setTextColor(51, 65, 85);
+    const wrappedSummary = doc.splitTextToSize(aiBriefing.summary, 515);
+    doc.text(wrappedSummary, 40, nextStartY + 19);
+    nextStartY += 22 + wrappedSummary.length * 12;
+
+    if (Array.isArray(aiBriefing.priorities) && aiBriefing.priorities.length > 0) {
+      autoTable(doc, {
+        startY: nextStartY + 2,
+        head: [['Prioritas', 'Tindakan Strategis', 'Rujukan Data']],
+        body: aiBriefing.priorities.map((p, idx) => [
+          `${idx + 1}. ${p.priority}`,
+          `${p.title} — ${p.action}`,
+          p.metricRef || '-',
+        ]),
+        headStyles: { fillColor: [0, 38, 89], textColor: 255, fontSize: 8.5 },
+        styles: { fontSize: 8, cellPadding: 4.5 },
+        columnStyles: { 0: { cellWidth: 68 }, 2: { cellWidth: 95 } },
+      });
+      nextStartY = doc.lastAutoTable.finalY + 16;
+    }
+  }
+
   // Table 1: KPI Ringkasan Eksekutif
   autoTable(doc, {
-    startY: 94,
+    startY: nextStartY,
     head: [['Indikator Eksekutif', 'Nilai', 'Keterangan']],
     body: [
       ['Total GMV (Lunas)', formatRupiah(ov.totalGmv), ov.gmvGrowthPct !== null ? `${ov.gmvGrowthPct}% vs periode lalu` : 'Belum ada pembanding'],

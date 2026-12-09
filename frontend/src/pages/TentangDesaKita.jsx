@@ -65,6 +65,24 @@ const faqList = [
       'Ya. Data UMKM dan produk yang tampil di katalog melewati tahap verifikasi serta moderasi terlebih dahulu sebelum dipublikasikan.',
   },
   {
+    category: 'Pembeli',
+    question: 'Bagaimana cara menghubungi penjual sebelum membeli?',
+    answer:
+      'Kamu bisa langsung menekan tombol Chat Penjual di halaman produk atau Chat Toko di halaman toko, atau membuka ikon chat di pojok kanan bawah. Fitur Chat DesaKita berjalan real-time dan mendukung kirim gambar serta kartu produk.',
+  },
+  {
+    category: 'Pembeli',
+    question: 'Apakah pembayaran QRIS langsung terverifikasi otomatis?',
+    answer:
+      'Ya. Pembayaran QRIS di DesaKita terhubung langsung dengan Midtrans dan mendukung DANA, OVO, ShopeePay, serta seluruh aplikasi m-banking. Status pesanan otomatis berubah menjadi Lunas setelah pembayaran berhasil.',
+  },
+  {
+    category: 'Pembeli',
+    question: 'Bagaimana cara mengganti kata sandi akun saya?',
+    answer:
+      'Buka menu Pengaturan di sidebar, pilih tab Keamanan, lalu masukkan kata sandi saat ini dan kata sandi baru Anda.',
+  },
+  {
     category: 'UMKM',
     question: 'Bagaimana cara mendaftar sebagai pelaku UMKM?',
     answer:
@@ -107,6 +125,7 @@ export default function TentangDesaKita() {
   return (
     <CareLayout
       title="Tentang DesaKita"
+      subtitle="Mengenal visi marketplace UMKM desa, tim pengembang Node5, dan jawaban atas pertanyaan umum."
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
     >

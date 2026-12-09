@@ -61,11 +61,11 @@ export default function SieFinancialOperational({
               Ringkasan Pembayaran &amp; Escrow
             </h2>
             <p className="text-body-3 text-neutral-400">
-              Setiap pesanan hanya dihitung pada satu status agar tidak terjadi tumpang tindih
+              Hanya mencatat transaksi selesai (lunas, gagal, kedaluwarsa); pembayaran belum selesai (pending) tidak dicatat
             </p>
           </div>
 
-          <div className="grid grid-cols-1 divide-y divide-neutral-200 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+          <div className="grid grid-cols-1 divide-y divide-neutral-200 sm:grid-cols-3 sm:divide-y-0 sm:divide-x">
             <div className="p-5">
               <p className="text-body-3 text-neutral-400">Pembayaran Berhasil (Lunas)</p>
               <p className="mt-1.5 text-[22px] font-bold text-emerald-700 tabular-nums">
@@ -76,33 +76,23 @@ export default function SieFinancialOperational({
               </p>
             </div>
 
-            <div className="p-5 sm:border-l sm:border-neutral-200 lg:border-l-0">
-              <p className="text-body-3 text-neutral-400">Menunggu Verifikasi</p>
-              <p className="mt-1.5 text-[22px] font-bold text-primary-500 tabular-nums">
-                {formatRupiah(fi.breakdown.verifying.amount)}
-              </p>
-              <p className="mt-1 text-[12px] text-neutral-400">
-                {fi.breakdown.verifying.count} transaksi
-              </p>
-            </div>
-
-            <div className="p-5 sm:border-t sm:border-neutral-200 lg:border-t-0">
-              <p className="text-body-3 text-neutral-400">Pembayaran Pending</p>
-              <p className="mt-1.5 text-[22px] font-bold text-amber-700 tabular-nums">
-                {formatRupiah(fi.breakdown.pending.amount)}
-              </p>
-              <p className="mt-1 text-[12px] text-neutral-400">
-                {fi.breakdown.pending.count} transaksi
-              </p>
-            </div>
-
-            <div className="p-5 sm:border-t sm:border-l sm:border-neutral-200 lg:border-t-0 lg:border-l-0">
-              <p className="text-body-3 text-neutral-400">Gagal / Kedaluwarsa</p>
+            <div className="p-5">
+              <p className="text-body-3 text-neutral-400">Gagal / Dibatalkan</p>
               <p className="mt-1.5 text-[22px] font-bold text-red-600 tabular-nums">
-                {formatRupiah(fi.breakdown.failedTotal.amount)}
+                {formatRupiah(fi.breakdown.failed.amount)}
               </p>
               <p className="mt-1 text-[12px] text-neutral-400">
-                {fi.breakdown.failedTotal.count} transaksi
+                {fi.breakdown.failed.count} transaksi
+              </p>
+            </div>
+
+            <div className="p-5">
+              <p className="text-body-3 text-neutral-400">Kedaluwarsa</p>
+              <p className="mt-1.5 text-[22px] font-bold text-neutral-500 tabular-nums">
+                {formatRupiah(fi.breakdown.expired.amount)}
+              </p>
+              <p className="mt-1 text-[12px] text-neutral-400">
+                {fi.breakdown.expired.count} transaksi
               </p>
             </div>
           </div>
@@ -242,12 +232,12 @@ export default function SieFinancialOperational({
             </p>
           </div>
           <div className="p-5">
-            <p className="text-body-3 text-neutral-400">Pesanan Belum Diproses</p>
+            <p className="text-body-3 text-neutral-400">Produk Menunggu Moderasi</p>
             <p className="mt-1.5 text-[24px] font-bold text-primary-400 tabular-nums">
-              {op.unprocessedOrders.totalCount}
+              {op.pendingProductsModeration}
             </p>
             <p className="mt-0.5 text-[12px] text-neutral-400">
-              {op.unprocessedOrders.verifyingCount} verifikasi • {op.unprocessedOrders.pendingCount} pending
+              Pembayaran otomatis via QRIS Midtrans
             </p>
           </div>
           <div className="p-5">
@@ -295,68 +285,65 @@ export default function SieFinancialOperational({
         </div>
       </section>
 
-      {/* 2. ANTREAN PESANAN BELUM DIPROSES (Verifikasi Live) */}
-      <section className="rounded-2xl border border-neutral-200 bg-white">
-        <div className="border-b border-neutral-200 px-6 py-4">
-          <h2 className="text-body-1 font-bold text-primary-500">
-            Antrean Pesanan Belum Diproses ({op.unprocessedOrders.totalCount})
-          </h2>
-          <p className="text-body-3 text-neutral-400">
-            Admin dapat langsung memverifikasi pembayaran manual dari antrean ini
-          </p>
-        </div>
+      {/* 2. ANALISIS ALASAN PEMBATALAN PESANAN */}
+      <section className="rounded-2xl border border-neutral-200 bg-white p-6">
+        <h2 className="text-body-1 font-bold text-primary-500">
+          Analisis Alasan Pembatalan Pesanan
+        </h2>
+        <p className="mt-0.5 text-body-3 text-neutral-400">
+          Distribusi alasan pembatalan dari pembeli pada periode terpilih untuk evaluasi operasional
+        </p>
 
-        {op.unprocessedOrders.items.length === 0 ? (
-          <EmptyDataState message="Tidak ada antrean pesanan yang menunggu diproses." />
+        {!op.cancellationReasons || op.cancellationReasons.length === 0 ? (
+          <EmptyDataState message="Belum ada data pembatalan pesanan pada periode ini." />
         ) : (
-          <div className="divide-y divide-neutral-200">
-            {op.unprocessedOrders.items.map((order) => {
-              const meta =
-                ORDER_STATUS_META[order.payment_status] || ORDER_STATUS_META.pending;
-              return (
-                <div
-                  key={order.order_code}
-                  className="flex flex-col justify-between gap-3 px-6 py-4 sm:flex-row sm:items-center"
+          <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
+            <div className="h-52 w-full lg:col-span-7">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={op.cancellationReasons}
+                  layout="vertical"
+                  margin={{ top: 0, right: 16, left: 0, bottom: 0 }}
                 >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-2 text-[12px] text-neutral-400">
-                      <span className="font-semibold text-neutral-500">
-                        {order.order_code}
-                      </span>
-                      <span>•</span>
-                      <span>{formatDateTime(order.created_at)}</span>
-                      <span>•</span>
-                      <span
-                        className={`inline-flex items-center gap-1.5 font-semibold ${meta.textClass}`}
-                      >
-                        <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
-                        {meta.label}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-body-2 font-semibold text-primary-500">
-                      {order.recipient_name}
-                      {order.recipient_phone ? ` (${order.recipient_phone})` : ''}
-                    </p>
-                  </div>
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E2E8F0" />
+                  <XAxis
+                    type="number"
+                    allowDecimals={false}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: '#64748B', fontSize: 11 }}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="reason"
+                    axisLine={false}
+                    tickLine={false}
+                    width={180}
+                    tick={{ fill: '#334155', fontSize: 11 }}
+                  />
+                  <Tooltip
+                    formatter={(val) => [`${val} pesanan`, 'Jumlah']}
+                    contentStyle={{ borderRadius: 10, borderColor: '#E2E8F0', fontSize: 12 }}
+                  />
+                  <Bar dataKey="count" fill="#EF4444" radius={[0, 6, 6, 0]} barSize={16} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
 
-                  <div className="flex shrink-0 items-center justify-between gap-4 sm:justify-end">
-                    <p className="text-body-2 font-bold text-primary-500 tabular-nums">
-                      {formatRupiah(order.total_amount)}
-                    </p>
-                    <button
-                      type="button"
-                      disabled={busyOrderCode === order.order_code}
-                      onClick={() => onVerifyOrder(order.order_code)}
-                      className="cursor-pointer rounded-lg bg-primary-400 px-3.5 py-1.5 text-body-3 font-semibold text-white transition-colors hover:bg-primary-500 disabled:opacity-50"
-                    >
-                      {busyOrderCode === order.order_code
-                        ? 'Memproses...'
-                        : 'Verifikasi Lunas'}
-                    </button>
+            <div className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 lg:col-span-5">
+              {op.cancellationReasons.map((item) => (
+                <div
+                  key={item.reason}
+                  className="flex items-center justify-between gap-3 px-4 py-3 text-body-3"
+                >
+                  <span className="truncate font-medium text-neutral-500">{item.reason}</span>
+                  <div className="shrink-0 text-right tabular-nums">
+                    <p className="font-bold text-red-600">{item.count} batal</p>
+                    <p className="text-[11px] text-neutral-400">{formatRupiah(item.amount)}</p>
                   </div>
                 </div>
-              );
-            })}
+              ))}
+            </div>
           </div>
         )}
       </section>
@@ -411,6 +398,11 @@ export default function SieFinancialOperational({
                       <p className={`text-[12px] font-medium ${meta.textClass}`}>
                         {meta.label} • {formatDateTime(o.created_at)}
                       </p>
+                      {o.cancel_reason && (
+                        <p className="mt-0.5 truncate text-[12px] text-neutral-400">
+                          Alasan: {o.cancel_reason}
+                        </p>
+                      )}
                     </div>
                     <p className="shrink-0 text-body-3 font-bold text-neutral-500 tabular-nums">
                       {formatRupiah(o.total_amount)}

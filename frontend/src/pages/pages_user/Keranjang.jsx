@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import UserLayout from '../../components/layout/UserLayout';
+import hapusKeranjangImg from '../../assets/hapus-keranjang.png';
 import {
   getCartItems,
   removeFromCart,
@@ -18,6 +19,7 @@ export default function Keranjang() {
   const navigate = useNavigate();
   const [items, setItems] = useState(() => getCartItems());
   const [searchKeyword, setSearchKeyword] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -27,8 +29,23 @@ export default function Keranjang() {
     setItems(updateCartQuantity(productId, delta));
   };
 
-  const handleRemove = (productId) => {
-    setItems(removeFromCart(productId));
+  const handleRequestRemoveItem = (item) => {
+    setDeleteTarget({
+      mode: 'single',
+      id: item.id,
+      name: item.name,
+      store: item.umkm_name || item.store || 'UMKM DesaKita',
+    });
+  };
+
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return;
+    if (deleteTarget.mode === 'single') {
+      setItems(removeFromCart(deleteTarget.id));
+    } else {
+      setItems(removeSelectedCartItems());
+    }
+    setDeleteTarget(null);
   };
 
   const handleToggleSelect = (productId) => {
@@ -45,8 +62,13 @@ export default function Keranjang() {
     setItems(setStoreCartSelected(storeKey, !isStoreAllSelected));
   };
 
-  const handleRemoveSelected = () => {
-    setItems(removeSelectedCartItems());
+  const handleRequestRemoveSelected = () => {
+    const selectedCount = items.filter((item) => item.selected !== false).length;
+    if (selectedCount === 0) return;
+    setDeleteTarget({
+      mode: 'selected',
+      count: selectedCount,
+    });
   };
 
   const filteredItems = useMemo(() => {
@@ -192,7 +214,7 @@ export default function Keranjang() {
                     {selectedItems.length > 0 && (
                       <button
                         type="button"
-                        onClick={handleRemoveSelected}
+                        onClick={handleRequestRemoveSelected}
                         className="text-body-3 font-semibold text-neutral-400 hover:text-red-600 transition cursor-pointer"
                       >
                         Hapus Terpilih
@@ -370,7 +392,7 @@ export default function Keranjang() {
 
                                       <button
                                         type="button"
-                                        onClick={() => handleRemove(item.id)}
+                                        onClick={() => handleRequestRemoveItem(item)}
                                         aria-label="Hapus produk"
                                         title="Hapus dari keranjang"
                                         className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
@@ -447,6 +469,85 @@ export default function Keranjang() {
               </div>
             )}
       </section>
+
+      {/* Modal Konfirmasi Hapus Keranjang */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-primary-500/40 backdrop-blur-[2px] p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Konfirmasi hapus produk"
+          onClick={() => setDeleteTarget(null)}
+        >
+          <div
+            className="w-full max-w-[460px] rounded-2xl border border-neutral-200 bg-white shadow-2xl overflow-hidden font-primary"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between px-5 pt-4 pb-1">
+              <h3 className="text-body-2 font-bold text-primary-500">
+                Hapus produk?
+              </h3>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                aria-label="Tutup dialog"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-primary-500 hover:bg-neutral-100 transition cursor-pointer"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.4" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="px-6 pt-2 pb-6 text-center">
+              <img
+                src={hapusKeranjangImg}
+                alt="Hapus dari keranjang"
+                className="mx-auto h-28 w-28 object-contain select-none"
+              />
+              <h4 className="mt-2 text-lg font-bold text-primary-500">
+                Hapus dari keranjang?
+              </h4>
+              <p className="mt-1.5 text-body-3 text-neutral-400 leading-relaxed">
+                {deleteTarget.mode === 'single' ? (
+                  <>
+                    <span className="font-semibold text-neutral-500">{deleteTarget.name}</span>{' '}
+                    dari{' '}
+                    <span className="font-semibold text-neutral-500">{deleteTarget.store}</span>{' '}
+                    akan dihapus dari keranjang kamu.
+                  </>
+                ) : (
+                  <>
+                    <span className="font-semibold text-neutral-500">
+                      {deleteTarget.count} produk terpilih
+                    </span>{' '}
+                    akan dihapus dari keranjang kamu.
+                  </>
+                )}
+              </p>
+
+              <div className="mt-6 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(null)}
+                  className="h-11 rounded-xl border border-neutral-200 bg-white font-bold text-body-2 text-primary-500 hover:bg-neutral-100 transition cursor-pointer"
+                >
+                  Kembali
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDelete}
+                  className="h-11 rounded-xl bg-red-600 hover:bg-red-700 font-bold text-body-2 text-white transition cursor-pointer"
+                >
+                  Ya, hapus
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </UserLayout>
   );
 }

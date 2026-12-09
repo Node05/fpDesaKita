@@ -7,38 +7,42 @@ const SECTIONS = [
     id: 'data-dikumpulkan',
     title: '1. Data yang kami kumpulkan',
     items: [
-      'Data akun: nama lengkap, alamat email, dan kata sandi (disimpan dalam bentuk terenkripsi/hash, bukan teks asli).',
-      'Data pesanan: nama penerima, nomor telepon, alamat pengiriman, daftar barang, total tagihan, dan status pembayaran.',
-      'Data di perangkatmu: isi keranjang, kode pesanan terakhir, dan token masuk disimpan di browser agar tidak perlu login ulang setiap kali.',
+      'Data akun: nama lengkap, alamat email, dan kata sandi (disimpan dalam bentuk terenkripsi/bcrypt hash, bukan teks asli).',
+      'Data pesanan: nama penerima, nomor telepon, alamat pengiriman, daftar barang, total tagihan, status pembayaran QRIS Midtrans, serta alasan pembatalan jika pesanan dibatalkan.',
+      'Data percakapan: pesan teks, konteks produk, dan lampiran gambar yang dikirim melalui fitur Chat DesaKita untuk memfasilitasi komunikasi pembeli dan penjual.',
+      'Data keamanan: catatan percobaan login dan preferensi notifikasi akun untuk melindungi sistem dari penyalahgunaan serta serangan brute-force.',
+      'Data di perangkatmu: isi keranjang, preferensi notifikasi, dan token masuk disimpan di browser agar tidak perlu login ulang setiap kali.',
     ],
   },
   {
     id: 'penggunaan-data',
     title: '2. Untuk apa data dipakai',
     items: [
-      'Membuat dan mengelola akun.',
-      'Memproses pesanan, memverifikasi pembayaran, dan mengatur pengiriman.',
-      'Menanggapi pertanyaan dan pengaduan yang masuk.',
-      'Menjaga keamanan platform dan mencegah penyalahgunaan.',
+      'Membuat, mengelola, dan mengamankan akun pengguna serta portal admin.',
+      'Memproses pesanan, memverifikasi pembayaran QRIS secara otomatis, dan mengatur pengiriman.',
+      'Menyediakan fitur chat real-time antara pembeli dan mitra UMKM.',
+      'Mengevaluasi alasan pembatalan dan pengaduan untuk meningkatkan kualitas layanan.',
+      'Menjaga keamanan platform, mendeteksi spam, dan mencegah akses tidak sah.',
     ],
   },
   {
     id: 'berbagi-data',
     title: '3. Dengan siapa data dibagikan',
     items: [
-      'Penjual menerima nama, nomor telepon, dan alamat penerima hanya untuk pesanan yang kamu buat di tokonya.',
-      'Jasa pengiriman menerima data yang sama agar paket bisa sampai.',
-      'Pihak lain hanya jika diwajibkan oleh hukum.',
-      'Kami tidak menjual data pribadimu kepada siapa pun.',
+      'Penjual menerima nama, nomor telepon, dan alamat penerima hanya untuk pesanan yang kamu buat di tokonya, serta isi percakapan chat yang berlangsung langsung dengannya.',
+      'Penyedia gerbang pembayaran (Midtrans) memproses data transaksi yang diperlukan untuk verifikasi pembayaran QRIS.',
+      'Jasa pengiriman menerima data penerima agar paket bisa sampai ke alamat tujuan.',
+      'Pihak berwenang hanya jika diwajibkan oleh hukum. Kami tidak menjual data pribadimu kepada siapa pun.',
     ],
   },
   {
     id: 'keamanan-data',
     title: '4. Keamanan data',
     items: [
-      'Akses ke akun dilindungi kata sandi dan token masuk.',
-      'DesaKita tidak pernah meminta PIN, OTP, atau kata sandi lewat pesan, telepon, maupun email.',
-      'Jaga kerahasiaan kata sandi dan jangan membagikannya ke orang lain.',
+      'Akses ke akun dilindungi kata sandi terenkripsi dan token autentikasi (JWT). Kamu dapat mengganti kata sandi kapan saja di menu Pengaturan.',
+      'Setiap percakapan di Chat DesaKita dilindungi validasi keanggotaan sehingga hanya pembeli dan penjual terkait yang dapat membacanya.',
+      'Akses administrator dilindungi jalur login terpisah dengan CAPTCHA, verifikasi OTP 2 langkah, dan penguncian otomatis anti-brute-force.',
+      'DesaKita tidak pernah meminta PIN, kode OTP perbankan, atau kata sandi lewat pesan, telepon, maupun email.',
     ],
   },
   {
@@ -80,11 +84,12 @@ export default function KebijakanPrivasi() {
   return (
     <CareLayout
       title="Kebijakan Privasi"
+      subtitle="Penjelasan transparan mengenai pengumpulan, penggunaan, dan perlindungan data pribadi Anda di DesaKita."
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
     >
       <p className="pb-5 text-body-3 text-neutral-400">
-        Terakhir diperbarui: 7 Desember 2026 • Melengkapi{' '}
+        Terakhir diperbarui: 9 Desember 2026 • Melengkapi{' '}
         <Link to="/syarat-ketentuan" className="text-primary-400 hover:underline">
           Syarat &amp; Ketentuan
         </Link>

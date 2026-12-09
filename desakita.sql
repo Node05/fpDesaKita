@@ -1270,6 +1270,7 @@ CREATE TABLE IF NOT EXISTS public.orders (
     total_amount NUMERIC(14,2) NOT NULL,
     payment_method VARCHAR(60) NOT NULL DEFAULT 'QRIS DesaKita',
     payment_status VARCHAR(30) NOT NULL DEFAULT 'pending',
+    cancel_reason VARCHAR(160),
     qris_url TEXT,
     qris_string TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -1291,6 +1292,91 @@ CREATE TABLE IF NOT EXISTS public.order_items (
     quantity INTEGER NOT NULL CHECK (quantity > 0),
     subtotal NUMERIC(14,2) NOT NULL
 );
+
+
+--
+-- Name: conversations, conversation_participants, messages, message_attachments
+--
+
+CREATE TABLE IF NOT EXISTS public.conversations (
+    id BIGSERIAL PRIMARY KEY,
+    umkm_id BIGINT NOT NULL REFERENCES public.umkm(id) ON DELETE CASCADE,
+    buyer_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    product_id BIGINT REFERENCES public.products(id) ON DELETE SET NULL,
+    last_message_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_conversations_buyer_umkm UNIQUE (buyer_id, umkm_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.conversation_participants (
+    id BIGSERIAL PRIMARY KEY,
+    conversation_id BIGINT NOT NULL REFERENCES public.conversations(id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    participant_role VARCHAR(20) NOT NULL CHECK (participant_role IN ('buyer', 'seller')),
+    last_read_at TIMESTAMPTZ,
+    joined_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_conversation_participant UNIQUE (conversation_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.messages (
+    id BIGSERIAL PRIMARY KEY,
+    conversation_id BIGINT NOT NULL REFERENCES public.conversations(id) ON DELETE CASCADE,
+    sender_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    product_id BIGINT REFERENCES public.products(id) ON DELETE SET NULL,
+    content TEXT NOT NULL DEFAULT '',
+    message_type VARCHAR(20) NOT NULL DEFAULT 'text' CHECK (message_type IN ('text', 'image', 'product')),
+    is_read BOOLEAN NOT NULL DEFAULT false,
+    read_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS public.message_attachments (
+    id BIGSERIAL PRIMARY KEY,
+    message_id BIGINT NOT NULL REFERENCES public.messages(id) ON DELETE CASCADE,
+    file_url TEXT NOT NULL,
+    mime_type VARCHAR(60) NOT NULL,
+    file_size INTEGER NOT NULL CHECK (file_size > 0),
+    original_name VARCHAR(255),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_conversations_last_msg ON public.conversations (last_message_at DESC);
+CREATE INDEX IF NOT EXISTS idx_conv_participants_user ON public.conversation_participants (user_id, conversation_id);
+CREATE INDEX IF NOT EXISTS idx_messages_conv_created ON public.messages (conversation_id, created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_messages_unread ON public.messages (conversation_id, sender_id, is_read) WHERE is_read = false;
+CREATE INDEX IF NOT EXISTS idx_attachments_message ON public.message_attachments (message_id);
+
+
+--
+-- Name: admin_login_attempts, admin_login_otps (Admin 2FA & Anti Brute Force)
+--
+
+CREATE TABLE IF NOT EXISTS public.admin_login_attempts (
+    id BIGSERIAL PRIMARY KEY,
+    email VARCHAR(255),
+    ip_address VARCHAR(64) NOT NULL,
+    user_agent TEXT,
+    status VARCHAR(32) NOT NULL CHECK (status IN ('failed_credentials', 'failed_challenge', 'failed_otp', 'locked', 'otp_sent', 'success')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS public.admin_login_otps (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    challenge_id VARCHAR(64) NOT NULL UNIQUE,
+    otp_hash VARCHAR(128) NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    max_attempts INTEGER NOT NULL DEFAULT 3,
+    ip_address VARCHAR(64),
+    expires_at TIMESTAMPTZ NOT NULL,
+    used_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_admin_attempts_ip_created ON public.admin_login_attempts (ip_address, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_admin_attempts_email_created ON public.admin_login_attempts (email, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_admin_otps_user_created ON public.admin_login_otps (user_id, created_at DESC);
 
 
 --

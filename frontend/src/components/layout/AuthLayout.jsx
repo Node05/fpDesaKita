@@ -9,7 +9,14 @@ export default function AuthLayout({
   children,
 }) {
   return (
-    <div className="min-h-screen w-full bg-neutral-100 flex items-center justify-center p-4 sm:p-6 md:p-8 font-primary">
+    <div
+      className="min-h-screen w-full bg-neutral-100 flex items-center justify-center p-4 sm:p-6 md:p-8 font-primary"
+      style={{
+        backgroundImage:
+          'linear-gradient(to right, rgba(0, 36, 93, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(0, 36, 93, 0.045) 1px, transparent 1px)',
+        backgroundSize: '36px 36px',
+      }}
+    >
       <div className="w-full max-w-4xl min-h-[560px] bg-white border border-neutral-200 rounded-2xl overflow-hidden flex flex-col md:flex-row shadow-[0_12px_36px_rgba(0,36,93,0.08)]">
         {/* Panel Kiri: Foto + Logo + Teks Singkat */}
         <div

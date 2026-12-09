@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Footer from '../../components/layout/Footer';
 import {
-  confirmOrderPayment,
   createPaymentCheckout,
   getAuthToken,
   getPaymentStatus,
@@ -60,7 +59,6 @@ export default function Pembayaran() {
 
   const [orderResult, setOrderResult] = useState(null);
   const [qrisModalOpen, setQrisModalOpen] = useState(false);
-  const [confirmingPaid, setConfirmingPaid] = useState(false);
   const [modalNotice, setModalNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [payError, setPayError] = useState('');
@@ -123,7 +121,7 @@ export default function Pembayaran() {
       saveRecentOrderCode(data.orderCode);
       clearCheckedOutItems();
 
-      setOrderResult({
+      const createdOrder = {
         orderCode: data.orderCode,
         methodLabel: 'QRIS DesaKita',
         grandTotal: data.grandTotal,
@@ -136,10 +134,11 @@ export default function Pembayaran() {
         createdAt: data.createdAt,
         expiresAt: data.expiresAt,
         items: data.items || [],
+      };
+      navigate(`/bayar/${encodeURIComponent(data.orderCode)}`, {
+        replace: true,
+        state: { order: createdOrder },
       });
-      setModalNotice('');
-      setQrisModalOpen(true);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setPayError(err.message || 'Gagal memulai pembayaran. Silakan coba beberapa saat lagi.');
     } finally {
@@ -147,28 +146,28 @@ export default function Pembayaran() {
     }
   };
 
-  const handleConfirmPaid = async () => {
-    if (!orderResult?.orderCode || confirmingPaid) return;
+  const handleCheckStatusFromModal = async () => {
+    if (!orderResult?.orderCode || checkingStatus) return;
+    setCheckingStatus(true);
+    setModalNotice('');
     try {
-      setConfirmingPaid(true);
-      setModalNotice('');
-      const res = await confirmOrderPayment(orderResult.orderCode);
-      const nextStatus = res.payment_status || 'pending';
-      setOrderResult((prev) =>
-        prev ? { ...prev, paymentStatus: nextStatus } : prev
-      );
-      if (nextStatus === 'paid' || nextStatus === 'verifying') {
-        setQrisModalOpen(false);
-      } else {
-        setModalNotice(
-          res.message ||
-            'Pembayaran belum terdeteksi. Selesaikan scan QRIS lalu coba cek lagi.'
+      const data = await getPaymentStatus(orderResult.orderCode);
+      if (data?.payment_status) {
+        setOrderResult((prev) =>
+          prev ? { ...prev, paymentStatus: data.payment_status } : prev
         );
+        if (data.payment_status === 'paid') {
+          setQrisModalOpen(false);
+        } else if (data.payment_status === 'failed' || data.payment_status === 'expired') {
+          setQrisModalOpen(false);
+        } else {
+          setModalNotice('Pembayaran belum diterima. Selesaikan scan QRIS di aplikasi Anda.');
+        }
       }
-    } catch (err) {
-      setModalNotice(err.message || 'Gagal memeriksa status pembayaran.');
+    } catch {
+      setModalNotice('Gagal memeriksa status pembayaran. Coba lagi sebentar.');
     } finally {
-      setConfirmingPaid(false);
+      setCheckingStatus(false);
     }
   };
 
@@ -255,8 +254,6 @@ export default function Pembayaran() {
             <h2 className="mt-4 text-2xl font-bold text-primary-500">
               {orderResult.paymentStatus === 'paid'
                 ? 'Pembayaran Berhasil'
-                : orderResult.paymentStatus === 'verifying'
-                ? 'Menunggu Verifikasi DesaKita'
                 : orderResult.paymentStatus === 'failed'
                 ? 'Pembayaran Belum Berhasil'
                 : orderResult.paymentStatus === 'expired'
@@ -265,9 +262,7 @@ export default function Pembayaran() {
             </h2>
             <p className="mt-2 text-body-2 text-neutral-400">
               {orderResult.paymentStatus === 'paid'
-                ? `Terima kasih, ${orderResult.recipient}. Pembayaran Anda telah dikonfirmasi dan pesanan siap diproses UMKM.`
-                : orderResult.paymentStatus === 'verifying'
-                ? `Terima kasih, ${orderResult.recipient}. Konfirmasi pembayaran QRIS Anda sudah kami terima dan sedang dicek tim DesaKita (verifikasi rutin setiap hari). Dana ditahan aman dan diteruskan ke penjual setelah barang diterima.`
+                ? `Terima kasih, ${orderResult.recipient}. Pembayaran Anda telah dikonfirmasi otomatis dan pesanan siap diproses UMKM.`
                 : orderResult.paymentStatus === 'failed' ||
                   orderResult.paymentStatus === 'expired'
                 ? 'Pembayaran belum selesai atau dibatalkan. Anda dapat memantau riwayat transaksi di menu Pesanan.'
@@ -289,8 +284,6 @@ export default function Pembayaran() {
                   className={`font-bold ${
                     orderResult.paymentStatus === 'paid'
                       ? 'text-tertiary-300'
-                      : orderResult.paymentStatus === 'verifying'
-                      ? 'text-primary-400'
                       : orderResult.paymentStatus === 'failed' ||
                         orderResult.paymentStatus === 'expired'
                       ? 'text-red-600'
@@ -299,8 +292,6 @@ export default function Pembayaran() {
                 >
                   {orderResult.paymentStatus === 'paid'
                     ? 'Lunas'
-                    : orderResult.paymentStatus === 'verifying'
-                    ? 'Menunggu Verifikasi'
                     : orderResult.paymentStatus === 'expired'
                     ? 'Kedaluwarsa'
                     : orderResult.paymentStatus === 'failed'
@@ -326,8 +317,7 @@ export default function Pembayaran() {
                   Tampilkan QRIS
                 </button>
               )}
-              {(orderResult.paymentStatus === 'pending' ||
-                orderResult.paymentStatus === 'verifying') && (
+              {orderResult.paymentStatus === 'pending' && (
                 <button
                   type="button"
                   onClick={handleRefreshStatus}
@@ -736,9 +726,9 @@ export default function Pembayaran() {
       <QrisPaymentModal
         isOpen={qrisModalOpen}
         order={orderResult}
-        confirming={confirmingPaid}
+        checking={checkingStatus}
         statusNotice={modalNotice}
-        onConfirmPaid={handleConfirmPaid}
+        onCheckStatus={handleCheckStatusFromModal}
         onClose={() => setQrisModalOpen(false)}
       />
 
