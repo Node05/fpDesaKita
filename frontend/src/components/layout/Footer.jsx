@@ -34,7 +34,7 @@ export default function Footer() {
             <h3 className="text-lg font-bold tracking-tight">
               DesaKita – Marketplace Digital Desa
             </h3>
-            <p className="mt-4 text-sm text-blue-100/90 leading-relaxed">
+            <p className="mt-4 text-sm text-blue-100/90 leading-relaxed text-justify">
               DesaKita adalah marketplace digital yang memberdayakan para UMKM,
               petani, nelayan, dan pengrajin lokal untuk memasarkan produk mereka
               ke jangkauan yang lebih luas. Dengan DesaKita, Anda bisa menemukan
@@ -50,7 +50,7 @@ export default function Footer() {
             <ul className="mt-4 space-y-2.5 text-sm text-blue-100/85">
               <li>
                 <Link
-                  to={isLoggedIn ? '/beranda' : '/'}
+                  to={isLoggedIn ? '/beranda' : '/register'}
                   className="hover:text-white transition"
                 >
                   Beranda

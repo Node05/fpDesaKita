@@ -10,6 +10,9 @@ async function getProducts(req, res) {
       min_price,
       max_price,
       sort,
+      exclude_id,
+      exclude_umkm_id,
+      limit,
     } = req.query;
     const conditions = [
       "p.moderation_status = 'approved'",
@@ -40,6 +43,16 @@ async function getProducts(req, res) {
       conditions.push(`p.umkm_id = $${params.length}`);
     }
 
+    if (exclude_id !== undefined && exclude_id !== "") {
+      params.push(Number(exclude_id));
+      conditions.push(`p.id != $${params.length}`);
+    }
+
+    if (exclude_umkm_id !== undefined && exclude_umkm_id !== "") {
+      params.push(Number(exclude_umkm_id));
+      conditions.push(`p.umkm_id != $${params.length}`);
+    }
+
     if (min_price !== undefined && min_price !== "") {
       params.push(Number(min_price));
       conditions.push(`p.price >= $${params.length}`);
@@ -57,6 +70,15 @@ async function getProducts(req, res) {
       orderBy = "p.price DESC";
     } else if (sort === "newest") {
       orderBy = "p.created_at DESC";
+    }
+
+    let limitClause = "";
+    if (limit !== undefined && limit !== "") {
+      const parsedLimit = Number(limit);
+      if (Number.isInteger(parsedLimit) && parsedLimit > 0) {
+        params.push(parsedLimit);
+        limitClause = `LIMIT $${params.length}`;
+      }
     }
 
     const query = `
@@ -88,6 +110,7 @@ async function getProducts(req, res) {
       ) pi ON true
       WHERE ${conditions.join(" AND ")}
       ORDER BY ${orderBy}
+      ${limitClause}
     `;
 
     const result = await pool.query(query, params);
