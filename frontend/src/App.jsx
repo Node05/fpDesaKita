@@ -26,6 +26,7 @@ import DashboardAdmin from './pages/pages_superadmin/Dashboard_admin';
 import AdminLogin from './pages/pages_superadmin/AdminLogin';
 import FloatingChatButton from './components/chat/FloatingChatButton';
 import NotFound from './pages/NotFound';
+import BukaToko from './pages/pages_umkm/DaftarToko';
 
 export default function App() {
   return (
@@ -62,6 +63,7 @@ export default function App() {
           <Route path="/pengaturan" element={<Pengaturan />} />
           <Route path="/pengaturanumum" element={<PengaturanUmum />} />
           <Route path="/dashboard_umkm" element={<DashboardUmkmPage />} />
+          <Route path="/buka-toko" element={<BukaToko />} />
         </Route>
 
         {/* Portal Login Khusus Admin (Terpisah + 2FA + Anti-Brute-Force) */}
