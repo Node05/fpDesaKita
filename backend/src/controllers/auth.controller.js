@@ -78,6 +78,13 @@ async function login(req, res) {
       return res.status(401).json({ error: 'Email atau password salah.' });
     }
 
+    if (userRecord.role === 'admin') {
+      return res.status(403).json({
+        error: 'Akun administrator hanya dapat masuk melalui Portal Login Admin.',
+        adminPortalRequired: true,
+      });
+    }
+
     const user = {
       id: userRecord.id,
       name: userRecord.name,

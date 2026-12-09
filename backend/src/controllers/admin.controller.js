@@ -88,10 +88,10 @@ function buildExecutiveInsights({
       severity: 'warning',
       category: 'Pendapatan',
       title: 'Belum ada transaksi lunas pada periode terpilih',
-      detail: `Tercatat ${overview.allOrdersCount} pesanan masuk dengan GMV lunas Rp 0.`,
+      detail: 'Belum terdapat pembayaran selesai (lunas) yang tercatat pada periode ini.',
       recommendation:
-        'Tinjau antrean pesanan pending/verifikasi dan dorong transaksi menggunakan kampanye voucher aktif.',
-      drilldown: { type: 'orders', status: 'all', title: 'Semua Pesanan Periode Ini' },
+        'Dorong transaksi menggunakan kampanye voucher aktif dan evaluasi visibilitas produk unggulan.',
+      drilldown: { type: 'orders', status: 'paid', title: 'Transaksi Lunas Periode Ini' },
     });
   } else if (overview.prevTotalGmv > 0 && overview.gmvGrowthPct !== null && overview.gmvGrowthPct < -5) {
     insights.push({
@@ -171,20 +171,7 @@ function buildExecutiveInsights({
     });
   }
 
-  // 4. Operational Queue
-  if (operationalIntelligence.unprocessedOrders.verifyingCount > 0) {
-    insights.push({
-      id: 'orders-verifying',
-      severity: 'critical',
-      category: 'Operasional',
-      title: `${operationalIntelligence.unprocessedOrders.verifyingCount} pesanan menunggu verifikasi admin`,
-      detail: `Nilai tertahan di antrean verifikasi sebesar Rp ${financialIntelligence.breakdown.verifying.amount.toLocaleString('id-ID')}.`,
-      recommendation:
-        'Verifikasi segera agar penjual dapat memproses pengiriman dan menjaga kepuasan pembeli.',
-      drilldown: { type: 'orders', status: 'verifying', title: 'Pesanan Menunggu Verifikasi' },
-    });
-  }
-
+  // 4. Operational Queue & Cancellation Insights
   if (operationalIntelligence.pendingUmkm.count > 0) {
     insights.push({
       id: 'umkm-pending',
@@ -194,6 +181,20 @@ function buildExecutiveInsights({
       detail: 'Calon mitra berstatus pending belum dapat tampil di katalog publik.',
       recommendation: 'Tinjau kelengkapan data desa dan kontak mitra untuk percepatan aktivasi.',
       drilldown: { type: 'umkm', status: 'pending', title: 'UMKM Menunggu Verifikasi' },
+    });
+  }
+
+  const topCancel = operationalIntelligence.cancellationReasons?.find((r) => r.count > 0);
+  if (topCancel) {
+    insights.push({
+      id: 'cancel-reason-top',
+      severity: 'warning',
+      category: 'Pembatalan',
+      title: `Alasan pembatalan terbanyak: "${topCancel.reason}" (${topCancel.count} pesanan)`,
+      detail: `Total nilai potensi transaksi yang batal untuk alasan ini sebesar Rp ${topCancel.amount.toLocaleString('id-ID')}.`,
+      recommendation:
+        'Evaluasi faktor penyebab utama pembatalan (ongkir, kejelasan produk, atau alur checkout) untuk menekan tingkat pembatalan.',
+      drilldown: { type: 'orders', status: 'problematic', title: 'Transaksi Dibatalkan / Bermasalah' },
     });
   }
 
@@ -240,9 +241,10 @@ async function getExecutiveDashboard(req, res) {
       pendingUmkmRes,
       unprocessedOrdersRes,
       problematicOrdersRes,
+      cancellationReasonsRes,
       timingRes,
     ] = await Promise.all([
-      // 1. Current & Previous period order KPIs (strictly mutually exclusive ranges)
+      // 1. Current & Previous period order KPIs (exclude unpaid pending/verifying from admin records)
       pool.query(
         `
         SELECT
@@ -250,10 +252,11 @@ async function getExecutiveDashboard(req, res) {
           COALESCE(SUM(CASE WHEN created_at BETWEEN $3 AND $4 AND payment_status = 'paid' THEN total_amount ELSE 0 END), 0)::float AS prev_gmv,
           COUNT(*) FILTER (WHERE created_at BETWEEN $1 AND $2 AND payment_status = 'paid')::int AS curr_paid_orders,
           COUNT(*) FILTER (WHERE created_at BETWEEN $3 AND $4 AND payment_status = 'paid')::int AS prev_paid_orders,
-          COUNT(*) FILTER (WHERE created_at BETWEEN $1 AND $2)::int AS curr_all_orders,
-          COUNT(*) FILTER (WHERE created_at BETWEEN $3 AND $4)::int AS prev_all_orders
+          COUNT(*) FILTER (WHERE created_at BETWEEN $1 AND $2 AND payment_status IN ('paid', 'failed', 'expired'))::int AS curr_all_orders,
+          COUNT(*) FILTER (WHERE created_at BETWEEN $3 AND $4 AND payment_status IN ('paid', 'failed', 'expired'))::int AS prev_all_orders
         FROM orders
         WHERE created_at BETWEEN $3 AND $2
+          AND payment_status IN ('paid', 'failed', 'expired')
         `,
         [start, end, prevStart, prevEnd]
       ),
@@ -305,6 +308,7 @@ async function getExecutiveDashboard(req, res) {
         LEFT JOIN orders o
           ON date_trunc($3, o.created_at AT TIME ZONE 'Asia/Jakarta') = b.bucket_wib
           AND o.created_at BETWEEN $1 AND $2
+          AND o.payment_status IN ('paid', 'failed', 'expired')
         GROUP BY b.bucket_wib
         ORDER BY b.bucket_wib ASC
         `,
@@ -518,7 +522,7 @@ async function getExecutiveDashboard(req, res) {
         `
       ),
 
-      // 14. Financial Status Breakdown (strictly mutually exclusive)
+      // 14. Financial Status Breakdown (exclude unpaid pending/verifying — only finalized transactions recorded)
       pool.query(
         `
         SELECT
@@ -527,6 +531,7 @@ async function getExecutiveDashboard(req, res) {
           COALESCE(SUM(total_amount), 0)::float AS total_amount
         FROM orders
         WHERE created_at BETWEEN $1 AND $2
+          AND payment_status IN ('paid', 'failed', 'expired')
         GROUP BY payment_status
         `,
         [start, end]
@@ -543,25 +548,8 @@ async function getExecutiveDashboard(req, res) {
         `
       ),
 
-      // 16. Unprocessed orders queue (live operational state)
-      pool.query(
-        `
-        SELECT
-          order_code,
-          recipient_name,
-          recipient_phone,
-          total_amount::float AS total_amount,
-          payment_method,
-          payment_status,
-          created_at
-        FROM orders
-        WHERE payment_status IN ('verifying', 'pending')
-        ORDER BY
-          CASE WHEN payment_status = 'verifying' THEN 0 ELSE 1 END,
-          created_at DESC
-        LIMIT 25
-        `
-      ),
+      // 16. Unprocessed orders queue (pembayaran belum selesai tidak dicatat di admin)
+      Promise.resolve({ rows: [] }),
 
       // 17. Problematic orders (failed / expired in period)
       pool.query(
@@ -571,6 +559,7 @@ async function getExecutiveDashboard(req, res) {
           recipient_name,
           total_amount::float AS total_amount,
           payment_status,
+          cancel_reason,
           created_at,
           updated_at
         FROM orders
@@ -578,6 +567,23 @@ async function getExecutiveDashboard(req, res) {
           AND created_at BETWEEN $1 AND $2
         ORDER BY created_at DESC
         LIMIT 20
+        `,
+        [start, end]
+      ),
+
+      // 17b. Cancellation reasons breakdown (in period)
+      pool.query(
+        `
+        SELECT
+          COALESCE(NULLIF(TRIM(cancel_reason), ''), 'Tidak mencantumkan alasan') AS reason,
+          COUNT(*)::int AS count,
+          COALESCE(SUM(total_amount), 0)::float AS amount
+        FROM orders
+        WHERE payment_status = 'failed'
+          AND created_at BETWEEN $1 AND $2
+        GROUP BY 1
+        ORDER BY count DESC, amount DESC
+        LIMIT 10
         `,
         [start, end]
       ),
@@ -842,8 +848,6 @@ async function getExecutiveDashboard(req, res) {
       },
       statusDistribution: [
         { key: 'paid', label: 'Berhasil (Lunas)', count: finMap.paid.count, amount: finMap.paid.amount },
-        { key: 'verifying', label: 'Menunggu Verifikasi', count: finMap.verifying.count, amount: finMap.verifying.amount },
-        { key: 'pending', label: 'Pending', count: finMap.pending.count, amount: finMap.pending.amount },
         { key: 'failed', label: 'Gagal / Dibatalkan', count: finMap.failed.count, amount: finMap.failed.amount },
         { key: 'expired', label: 'Kedaluwarsa', count: finMap.expired.count, amount: finMap.expired.amount },
       ],
@@ -870,6 +874,11 @@ async function getExecutiveDashboard(req, res) {
         amount: failedAndExpired.amount,
         items: problematicOrdersRes.rows,
       },
+      cancellationReasons: cancellationReasonsRes.rows.map((r) => ({
+        reason: r.reason,
+        count: r.count,
+        amount: r.amount,
+      })),
       undisbursedEscrow: {
         available: true,
         count: finMap.paid.count,
@@ -947,12 +956,12 @@ async function getSieDrilldown(req, res) {
       if (status && status !== 'all') {
         if (status === 'problematic') {
           conditions.push("o.payment_status IN ('failed', 'expired')");
-        } else if (status === 'unprocessed') {
-          conditions.push("o.payment_status IN ('verifying', 'pending')");
         } else {
           params.push(status);
           conditions.push(`o.payment_status = $${params.length}`);
         }
+      } else {
+        conditions.push("o.payment_status IN ('paid', 'failed', 'expired')");
       }
 
       if (bucketKey) {
@@ -972,6 +981,7 @@ async function getSieDrilldown(req, res) {
           o.total_amount::float AS total_amount,
           o.payment_method,
           o.payment_status,
+          o.cancel_reason,
           o.created_at,
           COALESCE(SUM(oi.quantity), 0)::int AS item_count
         FROM orders o

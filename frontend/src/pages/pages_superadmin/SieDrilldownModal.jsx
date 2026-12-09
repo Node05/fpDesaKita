@@ -110,6 +110,11 @@ export default function SieDrilldownModal({
                       <p className="mt-0.5 text-body-3 font-semibold text-primary-500">
                         {o.recipient_name} • {o.item_count} item ({o.payment_method})
                       </p>
+                      {o.cancel_reason && (
+                        <p className="mt-0.5 text-[12px] text-red-600">
+                          Alasan batal: {o.cancel_reason}
+                        </p>
+                      )}
                     </div>
                     <div className="flex shrink-0 items-center gap-3">
                       <span className="text-body-3 font-bold text-primary-500 tabular-nums">

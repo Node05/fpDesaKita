@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import UserLayout from '../../components/layout/UserLayout';
 import QrisPaymentModal from '../../components/ui/QrisPaymentModal';
+import batalPesananImg from '../../assets/batal-pesanan.png';
 import {
   cancelOrder,
-  confirmOrderPayment,
   getOrders,
   getPaymentStatus,
 } from '../../services/api';
@@ -13,9 +13,18 @@ import { getRecentOrderCodes } from '../../services/payment';
 const STATUS_TABS = [
   { id: 'all', label: 'Semua' },
   { id: 'pending', label: 'Belum Dibayar' },
-  { id: 'verifying', label: 'Menunggu Verifikasi' },
   { id: 'paid', label: 'Berhasil' },
   { id: 'failed', label: 'Gagal / Dibatalkan' },
+];
+
+const CANCEL_REASONS = [
+  'Ingin mengubah alamat atau detail pesanan',
+  'Ingin mengganti produk atau jumlah',
+  'Ongkos kirim terlalu mahal',
+  'Menemukan harga lebih murah',
+  'Berubah pikiran / tidak jadi membeli',
+  'Kendala pembayaran QRIS',
+  'Lainnya',
 ];
 
 function getStatusMeta(status) {
@@ -70,14 +79,19 @@ function formatDate(iso) {
 }
 
 export default function Pesanan() {
+  const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('all');
   const [busyCode, setBusyCode] = useState('');
   const [activeQrisOrder, setActiveQrisOrder] = useState(null);
-  const [confirmingPaid, setConfirmingPaid] = useState(false);
+  const [checkingModal, setCheckingModal] = useState(false);
   const [modalNotice, setModalNotice] = useState('');
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [customCancelReason, setCustomCancelReason] = useState('');
+  const [cancelling, setCancelling] = useState(false);
 
   const fetchOrders = useCallback(async () => {
     try {
@@ -98,10 +112,9 @@ export default function Pesanan() {
   }, [fetchOrders]);
 
   const counts = useMemo(() => {
-    const c = { all: orders.length, pending: 0, verifying: 0, paid: 0, failed: 0 };
+    const c = { all: orders.length, pending: 0, paid: 0, failed: 0 };
     for (const o of orders) {
       if (o.payment_status === 'paid') c.paid += 1;
-      else if (o.payment_status === 'verifying') c.verifying += 1;
       else if (o.payment_status === 'failed' || o.payment_status === 'expired') c.failed += 1;
       else c.pending += 1;
     }
@@ -140,39 +153,78 @@ export default function Pesanan() {
     }
   };
 
-  const handleConfirmPaidFromModal = async () => {
-    if (!activeQrisOrder?.order_code || confirmingPaid) return;
+  useEffect(() => {
+    if (!activeQrisOrder?.order_code) return;
+    const code = activeQrisOrder.order_code;
+    const timer = setInterval(async () => {
+      try {
+        const data = await getPaymentStatus(code);
+        if (data?.payment_status && data.payment_status !== 'pending') {
+          updateOrderStatusLocal(code, data.payment_status);
+          setActiveQrisOrder(null);
+        }
+      } catch {
+        // Abaikan error polling sementara
+      }
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [activeQrisOrder]);
+
+  const handleCheckStatusFromModal = async () => {
+    if (!activeQrisOrder?.order_code || checkingModal) return;
+    setCheckingModal(true);
+    setModalNotice('');
     try {
-      setConfirmingPaid(true);
-      setModalNotice('');
-      const res = await confirmOrderPayment(activeQrisOrder.order_code);
-      const nextStatus = res.payment_status || 'pending';
-      updateOrderStatusLocal(activeQrisOrder.order_code, nextStatus);
-      if (nextStatus === 'paid' || nextStatus === 'verifying') {
+      const data = await getPaymentStatus(activeQrisOrder.order_code);
+      if (data?.payment_status && data.payment_status !== 'pending') {
+        updateOrderStatusLocal(activeQrisOrder.order_code, data.payment_status);
         setActiveQrisOrder(null);
       } else {
-        setModalNotice(
-          res.message ||
-            'Pembayaran belum terdeteksi. Selesaikan scan QRIS lalu coba cek lagi.'
-        );
+        setModalNotice('Pembayaran belum diterima. Selesaikan scan QRIS di aplikasi Anda.');
       }
     } catch {
-      setModalNotice('Gagal memeriksa status pembayaran.');
+      setModalNotice('Gagal memeriksa status pembayaran. Coba lagi sebentar.');
     } finally {
-      setConfirmingPaid(false);
+      setCheckingModal(false);
     }
   };
 
-  const handleCancelOrder = async (orderCode) => {
-    setBusyCode(orderCode);
+  const openCancelModal = (order) => {
+    setCancelTarget(order);
+    setCancelReason('');
+    setCustomCancelReason('');
+  };
+
+  const handleConfirmCancelOrder = async () => {
+    if (!cancelTarget?.order_code || cancelling) return;
+    const finalReason =
+      cancelReason === 'Lainnya'
+        ? customCancelReason.trim() || 'Lainnya'
+        : cancelReason;
+    if (!finalReason) return;
+
+    setCancelling(true);
+    setBusyCode(cancelTarget.order_code);
     try {
-      const data = await cancelOrder(orderCode);
+      const data = await cancelOrder(cancelTarget.order_code, finalReason);
       if (data?.payment_status) {
-        updateOrderStatusLocal(orderCode, data.payment_status);
+        setOrders((prev) =>
+          prev.map((o) =>
+            o.order_code === cancelTarget.order_code
+              ? {
+                  ...o,
+                  payment_status: data.payment_status,
+                  cancel_reason: data.cancel_reason || finalReason,
+                }
+              : o
+          )
+        );
       }
+      setCancelTarget(null);
     } catch {
       // Abaikan jika gagal sementara
     } finally {
+      setCancelling(false);
       setBusyCode('');
     }
   };
@@ -330,7 +382,11 @@ export default function Pesanan() {
                             <>
                               <button
                                 type="button"
-                                onClick={() => setActiveQrisOrder(order)}
+                                onClick={() =>
+                                  navigate(`/bayar/${encodeURIComponent(order.order_code)}`, {
+                                    state: { order },
+                                  })
+                                }
                                 disabled={isBusy}
                                 className="px-4 py-2 rounded-lg bg-primary-400 hover:bg-primary-500 disabled:opacity-60 text-white text-body-3 font-bold transition cursor-pointer"
                               >
@@ -338,29 +394,13 @@ export default function Pesanan() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleCancelOrder(order.order_code)}
+                                onClick={() => openCancelModal(order)}
                                 disabled={isBusy}
                                 className="px-3 py-2 text-body-3 font-semibold text-neutral-400 hover:text-red-600 transition cursor-pointer"
                               >
                                 Batalkan
                               </button>
                             </>
-                          )}
-
-                          {order.payment_status === 'verifying' && (
-                            <div className="flex flex-wrap items-center gap-3">
-                              <span className="text-body-3 text-neutral-400">
-                                Dicek rutin setiap hari oleh tim DesaKita
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleCheckStatus(order.order_code)}
-                                disabled={isBusy}
-                                className="px-4 py-2 rounded-lg border border-primary-400 text-primary-400 hover:bg-neutral-100 disabled:opacity-60 text-body-3 font-bold transition cursor-pointer"
-                              >
-                                {isBusy ? 'Mengecek...' : 'Cek Status'}
-                              </button>
-                            </div>
                           )}
 
                           {order.payment_status === 'paid' && (
@@ -371,12 +411,19 @@ export default function Pesanan() {
 
                           {(order.payment_status === 'failed' ||
                             order.payment_status === 'expired') && (
-                            <Link
-                              to="/beranda"
-                              className="px-4 py-2 rounded-lg border border-neutral-300 text-neutral-500 hover:bg-neutral-100 text-body-3 font-bold transition"
-                            >
-                              Belanja Lagi
-                            </Link>
+                            <div className="flex flex-wrap items-center gap-3">
+                              {order.cancel_reason && (
+                                <span className="text-body-3 text-neutral-400">
+                                  Alasan: {order.cancel_reason}
+                                </span>
+                              )}
+                              <Link
+                                to="/beranda"
+                                className="px-4 py-2 rounded-lg border border-neutral-300 text-neutral-500 hover:bg-neutral-100 text-body-3 font-bold transition"
+                              >
+                                Belanja Lagi
+                              </Link>
+                            </div>
                           )}
                         </div>
                       </div>
@@ -390,14 +437,124 @@ export default function Pesanan() {
       <QrisPaymentModal
         isOpen={Boolean(activeQrisOrder)}
         order={activeQrisOrder}
-        confirming={confirmingPaid}
+        checking={checkingModal}
         statusNotice={modalNotice}
-        onConfirmPaid={handleConfirmPaidFromModal}
+        onCheckStatus={handleCheckStatusFromModal}
         onClose={() => {
           setModalNotice('');
           setActiveQrisOrder(null);
         }}
       />
+
+      {/* Modal Konfirmasi Pembatalan Pesanan */}
+      {cancelTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-primary-500/40 backdrop-blur-[2px] p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Konfirmasi pembatalan pesanan"
+          onClick={() => !cancelling && setCancelTarget(null)}
+        >
+          <div
+            className="w-full max-w-[480px] rounded-2xl border border-neutral-200 bg-white shadow-2xl overflow-hidden font-primary"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between px-5 pt-4 pb-1">
+              <h3 className="text-body-2 font-bold text-primary-500">
+                Batalkan pesanan?
+              </h3>
+              <button
+                type="button"
+                disabled={cancelling}
+                onClick={() => setCancelTarget(null)}
+                aria-label="Tutup dialog"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-primary-500 hover:bg-neutral-100 transition cursor-pointer"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.4" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="px-6 pt-2 pb-6">
+              <div className="text-center">
+                <img
+                  src={batalPesananImg}
+                  alt="Batalkan pesanan"
+                  className="mx-auto h-28 w-28 object-contain select-none"
+                />
+
+                <h4 className="mt-2 text-lg font-bold text-primary-500">
+                  Yakin ingin membatalkan?
+                </h4>
+                <p className="mt-1.5 text-body-3 text-neutral-400 leading-relaxed">
+                  Pesanan{' '}
+                  <span className="font-semibold text-neutral-500">
+                    #{cancelTarget.order_code}
+                  </span>{' '}
+                  akan dibatalkan. Tindakan ini tidak dapat dibatalkan.
+                </p>
+              </div>
+
+              {/* Pilihan Alasan Pembatalan */}
+              <div className="mt-5 text-left">
+                <label className="mb-1.5 block text-body-3 font-semibold text-primary-500">
+                  Alasan pembatalan
+                </label>
+                <select
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  className="w-full h-11 rounded-xl border border-neutral-300 bg-white px-3.5 text-body-2 text-neutral-500 outline-none focus:border-primary-400 transition"
+                >
+                  <option value="">Pilih alasan pembatalan</option>
+                  {CANCEL_REASONS.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+
+                {cancelReason === 'Lainnya' && (
+                  <input
+                    type="text"
+                    maxLength={160}
+                    value={customCancelReason}
+                    onChange={(e) => setCustomCancelReason(e.target.value)}
+                    placeholder="Tuliskan alasan pembatalan..."
+                    className="mt-2.5 w-full h-10 rounded-xl border border-neutral-300 bg-white px-3.5 text-body-2 text-neutral-500 outline-none focus:border-primary-400 transition"
+                  />
+                )}
+              </div>
+
+              {/* Tombol Aksi */}
+              <div className="mt-6 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={cancelling}
+                  onClick={() => setCancelTarget(null)}
+                  className="h-11 rounded-xl border border-neutral-200 bg-white font-bold text-body-2 text-primary-500 hover:bg-neutral-100 transition cursor-pointer"
+                >
+                  Tidak jadi
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    cancelling ||
+                    !cancelReason ||
+                    (cancelReason === 'Lainnya' && !customCancelReason.trim())
+                  }
+                  onClick={handleConfirmCancelOrder}
+                  className="h-11 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed font-bold text-body-2 text-white transition cursor-pointer"
+                >
+                  {cancelling ? 'Membatalkan...' : 'Batalkan pesanan'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </UserLayout>
   );
 }

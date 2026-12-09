@@ -13,6 +13,7 @@ export default function Input({
   disabled = false,
   autoComplete,
   minLength,
+  error = '',
   className = '',
 }) {
   const [showPassword, setShowPassword] = useState(false);
@@ -42,9 +43,12 @@ export default function Input({
           disabled={disabled}
           autoComplete={autoComplete}
           minLength={minLength}
-          className={`w-full h-11 px-3.5 text-body-2 font-primary text-neutral-500 placeholder:text-neutral-300 bg-white border border-neutral-200 rounded-lg hover:border-neutral-300 focus:outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100 disabled:bg-neutral-100 disabled:opacity-70 transition ${
-            isPassword ? 'pr-11' : ''
-          }`}
+          aria-invalid={Boolean(error)}
+          className={`w-full h-11 px-3.5 text-body-2 font-primary text-neutral-500 placeholder:text-neutral-300 bg-white border rounded-lg focus:outline-none focus:ring-2 disabled:bg-neutral-100 disabled:opacity-70 transition ${
+            error
+              ? 'border-red-400 hover:border-red-400 focus:border-red-500 focus:ring-red-100'
+              : 'border-neutral-200 hover:border-neutral-300 focus:border-primary-400 focus:ring-primary-100'
+          } ${isPassword ? 'pr-11' : ''}`}
         />
 
         {isPassword && (
@@ -63,6 +67,10 @@ export default function Input({
           </button>
         )}
       </div>
+
+      {error && (
+        <p className="text-[12px] font-primary text-red-600">{error}</p>
+      )}
     </div>
   );
 }

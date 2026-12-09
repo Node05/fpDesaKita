@@ -4,6 +4,7 @@ import { getStoredUser } from '../../services/api';
 
 const SidebarMenu = () => {
   const user = getStoredUser();
+
   const menuItems = [
     { label: 'Beranda', path: '/beranda' },
     { label: 'Toko', path: '/toko' },

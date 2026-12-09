@@ -2,7 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import UserLayout from '../../components/layout/UserLayout';
 import Reveal from '../../components/ui/Reveal';
-import { getUmkm } from '../../services/api';
+import {
+  createOrGetChatConversation,
+  getAuthToken,
+  getUmkm,
+} from '../../services/api';
 
 const defaultStoreImage =
   'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=80';
@@ -67,10 +71,21 @@ export default function Toko() {
     );
   });
 
-  const handleInAppChatClick = (storeName) => {
-    setChatNotice(
-      `Fitur chat dalam aplikasi dengan ${storeName} sedang disiapkan dan akan segera hadir.`
-    );
+  const handleInAppChatClick = async (store) => {
+    if (!store?.id) return;
+    if (!getAuthToken()) {
+      navigate('/login');
+      return;
+    }
+    try {
+      setChatNotice('');
+      const res = await createOrGetChatConversation({ umkmId: store.id });
+      if (res?.conversationId) {
+        navigate(`/chat/${res.conversationId}`);
+      }
+    } catch (err) {
+      setChatNotice(err.message || `Gagal membuka chat dengan ${store.name}.`);
+    }
   };
 
   // Header bersih & modern di atas daftar toko
@@ -260,7 +275,7 @@ export default function Toko() {
                       <div className="mt-auto pt-4 border-t border-neutral-100 flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => handleInAppChatClick(store.name)}
+                          onClick={() => handleInAppChatClick(store)}
                           className="h-9 px-3 rounded-lg border border-neutral-200 hover:border-primary-400 text-neutral-500 hover:text-primary-400 font-primary font-semibold text-body-3 inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
                         >
                           <svg

@@ -19,7 +19,8 @@ const SECTIONS = [
     title: '2. Ketentuan Akun Pengguna',
     items: [
       'Pengguna melakukan registrasi menggunakan informasi yang valid, seperti nama lengkap, alamat email aktif, dan kata sandi.',
-      'Pengguna bertanggung jawab penuh menjaga kerahasiaan kata sandi serta seluruh aktivitas yang terjadi pada akun masing-masing.',
+      'Pengguna bertanggung jawab penuh menjaga kerahasiaan kata sandi serta seluruh aktivitas yang terjadi pada akun masing-masing. Pengguna dapat memperbarui kata sandi kapan saja melalui menu Pengaturan.',
+      'Akses pengelolaan platform (administrator) dipisahkan melalui portal khusus yang dilengkapi verifikasi CAPTCHA, kode OTP 2 langkah, dan proteksi anti-brute-force.',
       'Pengguna dilarang menggunakan akun untuk aktivitas yang melanggar hukum, penipuan, atau merugikan pihak lain.',
       'Pengguna dilarang memberikan informasi palsu atau menggunakan identitas pihak lain tanpa izin.',
       'DesaKita berhak membatasi, menangguhkan, atau menonaktifkan akun yang terbukti melanggar ketentuan setelah melalui pemeriksaan.',
@@ -48,28 +49,37 @@ const SECTIONS = [
       'Pesanan akan diproses oleh penjual setelah pembayaran diverifikasi oleh tim DesaKita.',
       'Pembeli wajib melakukan pembayaran sesuai dengan nominal yang tercantum pada halaman pembayaran dan kode QRIS.',
       'Pembeli bertanggung jawab memastikan nama penerima, nomor telepon aktif, dan alamat pengiriman sudah lengkap dan benar.',
-      'Pesanan yang masih berstatus Belum Dibayar dapat dibatalkan oleh pembeli melalui menu Pesanan. Pesanan yang sudah terverifikasi dan diproses penjual tidak dapat dibatalkan sepihak, kecuali sesuai kebijakan pembatalan atau hukum yang berlaku.',
-      'Pembeli dapat memantau status pesanan (Belum Dibayar, Menunggu Verifikasi, Lunas, atau Gagal/Dibatalkan) melalui halaman Pesanan Saya.',
+      'Pesanan yang masih berstatus Belum Dibayar dapat dibatalkan oleh pembeli melalui menu Pesanan dengan memilih alasan pembatalan. Pesanan yang sudah berstatus Lunas dan diproses penjual tidak dapat dibatalkan sepihak, kecuali sesuai kebijakan pengembalian atau hukum yang berlaku.',
+      'Pembeli dapat memantau status pesanan (Belum Dibayar, Lunas, atau Dibatalkan) melalui halaman Pesanan.',
     ],
   },
   {
     id: 'pembayaran-pencairan',
     title: '5. Ketentuan Pembayaran dan Pencairan Dana',
     items: [
-      'Pembayaran pada DesaKita saat ini difasilitasi melalui QRIS Rekening Bersama DesaKita yang dapat dipindai menggunakan berbagai aplikasi m-banking dan dompet digital.',
-      'Setelah melakukan pembayaran QRIS, pembeli wajib menekan tombol "Saya Sudah Bayar" agar status pesanan masuk ke tahap Menunggu Verifikasi.',
-      'Tim DesaKita melakukan pengecekan dan verifikasi mutasi pembayaran secara rutin setiap hari.',
+      'Pembayaran pada DesaKita difasilitasi melalui QRIS otomatis yang terintegrasi dengan payment gateway Midtrans dan dapat dipindai menggunakan DANA, OVO, ShopeePay, serta berbagai aplikasi m-banking dan dompet digital.',
+      'Status pembayaran diperiksa secara otomatis dan real-time oleh sistem setelah transfer QRIS selesai, tanpa perlu unggah bukti transfer manual. Pembeli juga dapat menekan tombol Konfirmasi Pembayaran di halaman checkout QRIS untuk pengecekan instan.',
       'Nominal pembayaran yang tercantum sudah mencakup total harga produk, ongkos kirim, dan potongan voucher (jika berlaku). Layanan Rekening Bersama (Escrow) DesaKita saat ini tidak dikenakan biaya tambahan kepada pembeli.',
-      'Batas waktu penyelesaian pembayaran mengikuti hitung mundur yang ditampilkan pada jendela QRIS. Pesanan yang tidak diselesaikan dapat dibatalkan.',
-      'Dana transaksi yang telah terverifikasi ditahan sementara di Rekening Bersama DesaKita dan diteruskan ke rekening penjual setelah pesanan diterima pembeli dengan baik.',
-      'Pengguna dilarang melakukan manipulasi konfirmasi pembayaran atau tindakan penipuan dalam bentuk apa pun.',
-      'DesaKita tidak pernah meminta PIN, kode OTP, kata sandi akun, atau informasi rahasia perbankan milik pengguna.',
+      'Batas waktu penyelesaian pembayaran mengikuti hitung mundur yang ditampilkan pada halaman checkout QRIS. Pesanan yang tidak diselesaikan dapat dibatalkan.',
+      'Dana transaksi yang telah Lunas ditahan sementara di Rekening Bersama DesaKita dan diteruskan ke rekening penjual setelah pesanan diterima pembeli dengan baik.',
+      'Pengguna dilarang melakukan manipulasi pembayaran atau tindakan penipuan dalam bentuk apa pun.',
+      'DesaKita tidak pernah meminta PIN, kode OTP perbankan, kata sandi akun, atau informasi rahasia milik pengguna.',
       'Apabila terjadi pengembalian dana yang memenuhi syarat, pencairan kembali kepada pembeli akan diproses melalui mekanisme transfer yang dikonfirmasikan oleh tim DesaKita.',
     ],
   },
   {
+    id: 'chat-komunikasi',
+    title: '6. Ketentuan Fitur Chat Dalam Aplikasi',
+    items: [
+      'DesaKita menyediakan fitur Chat real-time agar pembeli dan penjual dapat berkomunikasi langsung mengenai produk, stok, pengiriman, maupun kendala pesanan.',
+      'Pengguna dapat melampirkan foto produk atau kondisi pesanan (format JPG, PNG, atau WebP) secara bertanggung jawab.',
+      'Pengguna dilarang mengirimkan spam, tautan phishing, konten melanggar hukum, ujaran kebencian, atau mengajak bertransaksi di luar sistem pembayaran resmi DesaKita.',
+      'Akses ke riwayat percakapan dibatasi secara ketat hanya untuk peserta percakapan yang bersangkutan.',
+    ],
+  },
+  {
     id: 'pengiriman',
-    title: '6. Ketentuan Pengiriman',
+    title: '7. Ketentuan Pengiriman',
     items: [
       'Pengiriman dilakukan menggunakan layanan yang tersedia pada halaman pembayaran, yaitu Kurir Desa / Reguler maupun Pengiriman Cepat / Kargo.',
       'Penjual bertanggung jawab mengemas produk dengan aman dan rapi sebelum diserahkan kepada kurir.',
@@ -81,7 +91,7 @@ const SECTIONS = [
   },
   {
     id: 'pembatalan-pengembalian',
-    title: '7. Pembatalan, Pengembalian Barang, dan Dana',
+    title: '8. Pembatalan, Pengembalian Barang, dan Dana',
     items: [
       'Pembeli dapat mengajukan pembatalan pesanan apabila status pembayaran masih Belum Dibayar atau sesuai ketentuan pengembalian yang berlaku.',
       'Pengajuan penukaran barang atau pengembalian dana dapat dilakukan apabila produk yang diterima tidak sesuai pesanan, rusak/cacat, berbeda secara material dari deskripsi, salah kirim oleh penjual, atau kedaluwarsa.',
@@ -94,7 +104,7 @@ const SECTIONS = [
   },
   {
     id: 'keamanan-privasi',
-    title: '8. Ketentuan Keamanan dan Privasi',
+    title: '9. Ketentuan Keamanan dan Privasi',
     items: [
       'DesaKita berkomitmen melindungi keamanan informasi dan data pribadi pengguna sesuai ketentuan perundang-undangan.',
       'Data pengguna digunakan untuk pengelolaan akun, pemrosesan pesanan, verifikasi pembayaran, pengiriman barang, serta layanan bantuan.',
@@ -105,7 +115,7 @@ const SECTIONS = [
   },
   {
     id: 'larangan-penggunaan',
-    title: '9. Larangan Penggunaan Platform',
+    title: '10. Larangan Penggunaan Platform',
     intro: 'Pengguna dilarang melakukan tindakan berikut selama menggunakan layanan DesaKita:',
     items: [
       'Menggunakan DesaKita untuk penipuan atau aktivitas yang melanggar hukum.',
@@ -117,7 +127,7 @@ const SECTIONS = [
   },
   {
     id: 'tanggung-jawab-hki',
-    title: '10. Tanggung Jawab, HKI, dan Batasan Layanan',
+    title: '11. Tanggung Jawab, HKI, dan Batasan Layanan',
     items: [
       'Penjual bertanggung jawab atas kualitas produk, informasi katalog, dan pemenuhan pesanan.',
       'Pembeli bertanggung jawab atas kebenaran data pesanan, alamat, dan konfirmasi pembayaran.',
@@ -128,7 +138,7 @@ const SECTIONS = [
   },
   {
     id: 'pengaduan-sengketa',
-    title: '11. Penanganan Pengaduan dan Sengketa',
+    title: '12. Penanganan Pengaduan dan Sengketa',
     items: [
       'Pengguna dapat menyampaikan keluhan melalui kanal resmi layanan bantuan DesaKita dengan menyertakan kode pesanan, kronologi, dan bukti pendukung.',
       'Tim DesaKita akan memeriksa dan menindaklanjuti setiap pengaduan secara objektif.',
@@ -139,7 +149,7 @@ const SECTIONS = [
   },
   {
     id: 'perubahan-penutupan',
-    title: '12. Perubahan dan Penutupan Akun',
+    title: '13. Perubahan dan Penutupan Akun',
     items: [
       'DesaKita berhak memperbarui fitur, tampilan, dan kebijakan layanan sesuai perkembangan platform.',
       'Pengguna dapat mengajukan penutupan akun melalui kanal bantuan resmi DesaKita.',
@@ -149,7 +159,7 @@ const SECTIONS = [
   },
   {
     id: 'hukum-berlaku',
-    title: '13. Hukum yang Berlaku',
+    title: '14. Hukum yang Berlaku',
     intro:
       'Syarat dan Ketentuan ini tunduk pada hukum yang berlaku di wilayah Negara Kesatuan Republik Indonesia, termasuk namun tidak terbatas pada:',
     items: [
@@ -161,7 +171,7 @@ const SECTIONS = [
   },
   {
     id: 'persetujuan-pengguna',
-    title: '14. Persetujuan Pengguna',
+    title: '15. Persetujuan Pengguna',
     items: [
       'Dengan mendaftar, mengakses, atau bertransaksi di DesaKita, pengguna menyatakan telah membaca, memahami, dan menyetujui seluruh Syarat dan Ketentuan ini.',
       'Pengguna bersedia mematuhi seluruh ketentuan transaksi, pembayaran Rekening Bersama, serta hak dan kewajiban sebagai pembeli maupun penjual.',
@@ -203,11 +213,12 @@ export default function SyaratKetentuan() {
   return (
     <CareLayout
       title="Syarat & Ketentuan"
+      subtitle="Aturan penggunaan layanan, pembayaran QRIS otomatis, chat dalam aplikasi, dan perlindungan transaksi di DesaKita."
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
     >
       <div className="pb-5 flex flex-wrap items-center justify-between gap-2 text-body-3 text-neutral-400">
-        <span>Terakhir diperbarui: 7 Desember 2026</span>
+        <span>Terakhir diperbarui: 9 Desember 2026</span>
         <button
           type="button"
           onClick={toggleAll}

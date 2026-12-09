@@ -51,3 +51,48 @@
 html {
     scrollbar-gutter: stable;
 }
+
+/* Smooth GPU-composited spring animations for floating chat */
+@keyframes chatPopoverIn {
+    0% {
+        opacity: 0;
+        transform: translate3d(16px, 24px, 0) scale3d(0.84, 0.84, 1);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+    }
+}
+
+@keyframes chatPopoverOut {
+    0% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+    }
+    100% {
+        opacity: 0;
+        transform: translate3d(16px, 24px, 0) scale3d(0.86, 0.86, 1);
+    }
+}
+
+.chat-popover-panel {
+    transform-origin: calc(100% - 28px) calc(100% + 20px);
+    backface-visibility: hidden;
+    contain: layout paint;
+    transition:
+        transform 300ms cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: transform, opacity;
+}
+
+.chat-popover-open {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+    pointer-events: auto;
+}
+
+.chat-popover-closed {
+    opacity: 0;
+    transform: translate3d(14px, 22px, 0) scale3d(0.84, 0.84, 1);
+    pointer-events: none;
+}

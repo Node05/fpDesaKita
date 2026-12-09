@@ -3,7 +3,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Footer from '../../components/layout/Footer';
 import QuantitySelector from '../../components/ui/QuantitySelector';
-import { getAuthToken, getProductBySlug } from '../../services/api';
+import {
+  createOrGetChatConversation,
+  getAuthToken,
+  getProductBySlug,
+} from '../../services/api';
 import { addToCart } from '../../services/cart';
 
 const defaultProductImage =
@@ -23,6 +27,7 @@ export default function DetailProduk() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [startingChat, setStartingChat] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -66,6 +71,29 @@ export default function DetailProduk() {
     if (!product) return;
     addToCart(product, quantity);
     navigate('/keranjang');
+  };
+
+  const handleChatSeller = async () => {
+    if (!product || startingChat) return;
+    if (!getAuthToken()) {
+      navigate('/login');
+      return;
+    }
+    setStartingChat(true);
+    setNotice('');
+    try {
+      const res = await createOrGetChatConversation({
+        umkmId: product.umkm_id,
+        productId: product.id,
+      });
+      if (res?.conversationId) {
+        navigate(`/chat/${res.conversationId}`);
+      }
+    } catch (err) {
+      setNotice(err.message || 'Gagal membuka percakapan dengan penjual.');
+    } finally {
+      setStartingChat(false);
+    }
   };
 
   const formatWhatsAppUrl = (phone, productName) => {
@@ -234,7 +262,24 @@ export default function DetailProduk() {
                         .filter(Boolean)
                         .join(', ')}
                     </p>
-                    {product.umkm_phone && (
+                    {/* Tombol Chat Penjual (Real-Time DesaKita Chat) */}
+              <button
+                type="button"
+                disabled={startingChat}
+                onClick={handleChatSeller}
+                className="mt-3 w-full h-10 rounded-lg border border-primary-300 bg-white hover:bg-primary-100/20 text-primary-500 font-primary font-semibold text-body-3 inline-flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z"
+                  />
+                </svg>
+                <span>{startingChat ? 'Membuka chat...' : 'Chat Penjual'}</span>
+              </button>
+
+              {product.umkm_phone && (
                       <p>
                         <span className="font-semibold text-neutral-500">WhatsApp: </span>
                         {product.umkm_phone}
@@ -350,6 +395,23 @@ export default function DetailProduk() {
                   <span>Beli Sekarang</span>
                 </button>
               </div>
+
+              {/* Tombol Chat Penjual (Real-Time DesaKita Chat) */}
+              <button
+                type="button"
+                disabled={startingChat}
+                onClick={handleChatSeller}
+                className="mt-3 w-full h-10 rounded-lg border border-primary-300 bg-white hover:bg-primary-100/20 text-primary-500 font-primary font-semibold text-body-3 inline-flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z"
+                  />
+                </svg>
+                <span>{startingChat ? 'Membuka chat...' : 'Chat Penjual'}</span>
+              </button>
 
               {product.umkm_phone && (
                 <a

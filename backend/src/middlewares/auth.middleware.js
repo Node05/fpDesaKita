@@ -26,6 +26,12 @@ function authorizeRoles(...roles) {
         error: `Akses ditolak. Fitur ini hanya untuk role: ${roles.join(', ')}.`,
       });
     }
+    if (roles.length === 1 && roles[0] === 'admin' && req.user.mfa !== true) {
+      return res.status(403).json({
+        error: 'Sesi admin memerlukan verifikasi 2 langkah melalui Portal Login Admin.',
+        adminMfaRequired: true,
+      });
+    }
     next();
   };
 }

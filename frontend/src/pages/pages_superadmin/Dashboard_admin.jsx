@@ -5,11 +5,13 @@ import supportIcon from '../../assets/support.png';
 import {
   clearAuthSession,
   getAdminSie,
+  getAdminSieAiBriefing,
   getCurrentUser,
   getStoredUser,
   verifyOrderPayment,
 } from '../../services/api';
 import SieExecutiveOverview from './SieExecutiveOverview';
+import SieAiBriefing from './SieAiBriefing';
 import SieUmkmIntelligence from './SieUmkmIntelligence';
 import SieProductIntelligence from './SieProductIntelligence';
 import SieFinancialOperational from './SieFinancialOperational';
@@ -20,20 +22,23 @@ import { formatDateTime } from './sieUtils';
 const NAV_GROUPS = [
   {
     group: 'Eksekutif',
-    items: [{ id: 'overview', label: 'Ringkasan Eksekutif' }],
+    items: [
+      { id: 'overview', label: 'Ringkasan' },
+      { id: 'ai', label: 'Analisis AI' },
+    ],
   },
   {
     group: 'Intelijen Data',
     items: [
-      { id: 'umkm', label: 'UMKM Intelligence' },
-      { id: 'produk', label: 'Product Intelligence' },
+      { id: 'umkm', label: 'UMKM' },
+      { id: 'produk', label: 'Produk' },
     ],
   },
   {
     group: 'Keuangan & Operasional',
     items: [
-      { id: 'keuangan', label: 'Financial & Escrow' },
-      { id: 'operasional', label: 'Operasional & SLA' },
+      { id: 'keuangan', label: 'Keuangan & Escrow' },
+      { id: 'operasional', label: 'Operasional' },
     ],
   },
 ];
@@ -57,6 +62,9 @@ export default function DashboardAdmin() {
   const [sieData, setSieData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [aiBriefing, setAiBriefing] = useState(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
   const [busyOrderCode, setBusyOrderCode] = useState('');
   const [exporting, setExporting] = useState('');
   const [drilldown, setDrilldown] = useState(null);
@@ -79,15 +87,43 @@ export default function DashboardAdmin() {
         throw sieRes.reason || new Error('Gagal memuat data Sistem Informasi Eksekutif.');
       }
     } catch (err) {
+      if (err?.data?.adminMfaRequired || err?.status === 401) {
+        clearAuthSession();
+        navigate('/admin/login', {
+          replace: true,
+          state: {
+            infoMessage:
+              err.message || 'Sesi admin berakhir. Silakan verifikasi ulang melalui Portal Admin.',
+          },
+        });
+        return;
+      }
       setError(err.message || 'Gagal memuat data Sistem Informasi Eksekutif.');
     } finally {
       setLoading(false);
+    }
+  }, [navigate]);
+
+  const fetchAiBriefing = useCallback(async (filterParams, forceRefresh = false) => {
+    setAiLoading(true);
+    setAiError('');
+    try {
+      const res = await getAdminSieAiBriefing({
+        ...filterParams,
+        forceRefresh,
+      });
+      setAiBriefing(res);
+    } catch (err) {
+      setAiError(err.message || 'Gagal menyusun Ringkasan Eksekutif AI.');
+    } finally {
+      setAiLoading(false);
     }
   }, []);
 
   useEffect(() => {
     fetchSie(appliedFilter);
-  }, [appliedFilter, fetchSie]);
+    fetchAiBriefing(appliedFilter, false);
+  }, [appliedFilter, fetchSie, fetchAiBriefing]);
 
   const handleSelectPeriod = (nextPeriod) => {
     setPeriod(nextPeriod);
@@ -137,7 +173,7 @@ export default function DashboardAdmin() {
     if (!sieData) return;
     setExporting('pdf');
     try {
-      await exportSieToPdf(sieData, appliedFilter);
+      await exportSieToPdf(sieData, appliedFilter, aiBriefing);
     } finally {
       setExporting('');
     }
@@ -145,17 +181,17 @@ export default function DashboardAdmin() {
 
   const handleLogout = () => {
     clearAuthSession();
-    navigate('/login', { replace: true });
+    navigate('/admin/login', { replace: true });
   };
 
   const verifyingQueueCount =
     sieData?.operationalIntelligence?.unprocessedOrders?.verifyingCount || 0;
 
   return (
-    <div className="min-h-screen bg-[#F6F7F9] font-primary text-neutral-500 flex flex-col">
-      {/* Top Navbar Admin — konsisten warna & logo seluruh DesaKita */}
-      <header className="w-full bg-neutral-100 border-b border-neutral-300 sticky top-0 z-40">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+    <div className="min-h-screen bg-[#FAFBFD] font-primary text-slate-800 flex flex-col">
+      {/* Top Navbar Admin — Clean Putih Profesional Full-Width */}
+      <header className="w-full bg-white border-b border-slate-200/80 sticky top-0 z-40">
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link to="/dashboard_admin" className="inline-flex items-center shrink-0">
               <img
@@ -164,26 +200,26 @@ export default function DashboardAdmin() {
                 className="h-9 md:h-10 w-auto object-contain"
               />
             </Link>
-            <span className="hidden sm:inline-block h-5 w-px bg-neutral-300" />
-            <span className="hidden sm:inline-block text-body-3 font-semibold text-neutral-400">
+            <span className="hidden sm:inline-block h-5 w-px bg-slate-200" />
+            <span className="hidden sm:inline-block text-body-3 font-medium text-slate-500">
               Sistem Informasi Eksekutif
             </span>
           </div>
 
           <div className="flex items-center gap-4 shrink-0">
-            <span className="hidden md:inline-block text-body-3 text-neutral-400">
+            <span className="hidden md:inline-block text-body-3 text-slate-500">
               {user?.name || 'Admin DesaKita'}
             </span>
             <Link
               to="/beranda"
-              className="text-body-3 font-semibold text-primary-500 hover:text-primary-400 transition-colors"
+              className="text-body-3 font-semibold text-slate-700 hover:text-blue-600 transition-colors"
             >
               Katalog
             </Link>
             <button
               type="button"
               onClick={handleLogout}
-              className="cursor-pointer text-body-3 font-semibold text-red-600 hover:text-red-700 transition-colors"
+              className="cursor-pointer text-body-3 font-semibold text-rose-600 hover:text-rose-700 transition-colors"
             >
               Keluar
             </button>
@@ -191,22 +227,22 @@ export default function DashboardAdmin() {
               to="/cara-belanja"
               title="Pusat Bantuan DesaKita Care"
               aria-label="Pusat Bantuan DesaKita Care"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-neutral-300 bg-white transition-colors hover:border-primary-300 hover:bg-primary-100/20"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white transition-colors hover:border-slate-300 hover:bg-slate-50"
             >
               <img
                 src={supportIcon}
                 alt="DesaKita Care"
-                className="h-6 w-6 object-contain"
+                className="h-5 w-5 object-contain"
               />
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Shopee-style Flat Left Sidebar + Main Workspace */}
-      <div className="max-w-[1440px] w-full mx-auto flex-1 flex flex-col md:flex-row">
+      {/* Full-Width Left Sidebar + Main Workspace */}
+      <div className="w-full flex-1 flex flex-col md:flex-row">
         {/* Flat White Left Sidebar */}
-        <aside className="w-full md:w-56 shrink-0 border-b md:border-b-0 md:border-r border-neutral-200 bg-white px-4 py-5">
+        <aside className="w-full md:w-60 shrink-0 border-b md:border-b-0 md:border-r border-slate-200/80 bg-white px-4 py-5">
           <nav className="space-y-5">
             {NAV_GROUPS.map((section) => (
               <div key={section.group}>
@@ -357,6 +393,16 @@ export default function DashboardAdmin() {
                 <SieExecutiveOverview
                   data={sieData}
                   onNavigateTab={setActiveNav}
+                  onOpenDrilldown={setDrilldown}
+                />
+              )}
+              {activeNav === 'ai' && (
+                <SieAiBriefing
+                  sieData={sieData}
+                  aiBriefing={aiBriefing}
+                  aiLoading={aiLoading}
+                  aiError={aiError}
+                  onRefreshAiBriefing={() => fetchAiBriefing(appliedFilter, true)}
                   onOpenDrilldown={setDrilldown}
                 />
               )}
