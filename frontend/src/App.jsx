@@ -65,12 +65,9 @@ export default function App() {
           <Route path="/pengaturan" element={<Pengaturan />} />
           <Route path="/pengaturanumum" element={<PengaturanUmum />} />
           <Route path="/dashboard_umkm" element={<DashboardUmkmPage />} />
-<<<<<<< HEAD
           <Route path="/kelolatoko" element={<KelolaToko />} />
           <Route path="/kelolaproduk" element={<KelolaProdukUmkm />} />
-=======
           <Route path="/buka-toko" element={<BukaToko />} />
->>>>>>> 9c96f7566484ee628d70d40528fdf7df03df4d68
         </Route>
 
         {/* Portal Login Khusus Admin (Terpisah + 2FA + Anti-Brute-Force) */}
