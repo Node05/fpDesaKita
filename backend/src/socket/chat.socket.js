@@ -20,6 +20,15 @@ function getAllowedOrigins() {
     .filter(Boolean);
 }
 
+const TRYCLOUDFLARE_RE = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/i;
+
+function isOriginAllowed(origin, allowedOrigins = getAllowedOrigins()) {
+  if (!origin) return true;
+  if (allowedOrigins.includes(origin)) return true;
+  if (TRYCLOUDFLARE_RE.test(origin)) return true;
+  return false;
+}
+
 async function isConversationMember(conversationId, userId) {
   const res = await pool.query(
     'SELECT 1 FROM conversation_participants WHERE conversation_id = $1 AND user_id = $2 LIMIT 1',
@@ -34,7 +43,7 @@ function initChatSocket(httpServer) {
   ioInstance = new Server(httpServer, {
     cors: {
       origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (isOriginAllowed(origin, allowedOrigins)) {
           return callback(null, true);
         }
         return callback(new Error('Origin tidak diizinkan oleh CORS Socket.IO'));
@@ -154,4 +163,5 @@ module.exports = {
   getIO,
   isUserOnline,
   getAllowedOrigins,
+  isOriginAllowed,
 };

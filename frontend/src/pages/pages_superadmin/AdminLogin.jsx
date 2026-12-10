@@ -336,7 +336,7 @@ export default function AdminLogin() {
         <div className="w-full max-w-[360px]">
           <div className="mb-7">
             <h1 className="text-[28px] leading-[1.2] font-bold text-primary-500 tracking-[-0.02em]">
-              {step === 1 ? 'Masuk Admin' : 'Verifikasi Kode'}
+              {step === 1 ? 'Welcome Back Admin!' : 'Verifikasi Kode'}
             </h1>
             <p className="mt-2 text-[14px] leading-relaxed text-neutral-400">
               {step === 1
