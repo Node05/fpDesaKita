@@ -222,7 +222,23 @@ export default function FloatingChatButton() {
     socket.on('chat:typing', onTyping);
     socket.on('chat:messages:read', onMessagesRead);
 
+    // Fallback polling setiap 4 detik jika Socket.IO tidak tersambung (mis. Vercel Serverless)
+    const fallbackPoll = setInterval(() => {
+      if (socket.connected) return;
+      if (activeIdRef.current) {
+        getChatMessages(activeIdRef.current, { limit: 30 })
+          .then((res) => {
+            if (res?.messages?.length) {
+              setMessages((prev) => mergeUniqueMessages(prev, res.messages, false));
+            }
+          })
+          .catch(() => {});
+      }
+      fetchConversations('');
+    }, 4000);
+
     return () => {
+      clearInterval(fallbackPoll);
       socket.off('chat:message:new', onMessageNew);
       socket.off('chat:notification', onNotification);
       socket.off('chat:typing', onTyping);

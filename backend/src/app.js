@@ -21,6 +21,10 @@ app.use(
 );
 app.use(express.json({ limit: '1mb' }));
 
+const CHAT_UPLOAD_DIR = process.env.VERCEL
+  ? '/tmp/uploads/chat'
+  : path.resolve(__dirname, '../uploads/chat');
+
 // Static serving untuk lampiran gambar chat dengan header aman
 app.use(
   '/uploads/chat',
@@ -29,7 +33,7 @@ app.use(
     res.setHeader('Content-Disposition', 'inline');
     next();
   },
-  express.static(path.resolve(__dirname, '../uploads/chat'))
+  express.static(CHAT_UPLOAD_DIR)
 );
 
 // Route cek server

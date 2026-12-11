@@ -182,7 +182,23 @@ export default function Chat() {
       socket.emit('chat:join', { conversationId: activeIdRef.current });
     }
 
+    // Fallback polling setiap 4 detik jika Socket.IO tidak tersambung (mis. Vercel Serverless)
+    const fallbackPoll = setInterval(() => {
+      if (socket.connected) return;
+      if (activeIdRef.current) {
+        getChatMessages(activeIdRef.current, { limit: 30 })
+          .then((res) => {
+            if (res?.messages?.length) {
+              setMessages((prev) => mergeUniqueMessages(prev, res.messages, false));
+            }
+          })
+          .catch(() => {});
+      }
+      fetchConversations(searchQuery);
+    }, 4000);
+
     return () => {
+      clearInterval(fallbackPoll);
       socket.off('connect', handleConnect);
       socket.off('chat:message', handleMessage);
       socket.off('chat:conversation_updated', handleConversationUpdated);

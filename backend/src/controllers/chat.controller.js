@@ -4,8 +4,14 @@ const crypto = require('crypto');
 const pool = require('../config/db');
 const { getIO, isUserOnline } = require('../socket/chat.socket');
 
-const UPLOAD_DIR = path.resolve(__dirname, '../../uploads/chat');
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+const UPLOAD_DIR = process.env.VERCEL
+  ? '/tmp/uploads/chat'
+  : path.resolve(__dirname, '../../uploads/chat');
+try {
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+} catch {
+  // Abaikan jika filesystem bersifat read-only
+}
 
 const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_MESSAGE_LENGTH = 2000;
