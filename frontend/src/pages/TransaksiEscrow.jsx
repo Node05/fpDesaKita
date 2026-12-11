@@ -54,6 +54,13 @@ const FAQ = [
   },
 ];
 
+const FLOW_STYLES = [
+  { card: 'border-blue-100 bg-blue-50/50', badge: 'bg-blue-600 text-white' },
+  { card: 'border-emerald-100 bg-emerald-50/50', badge: 'bg-emerald-600 text-white' },
+  { card: 'border-violet-100 bg-violet-50/50', badge: 'bg-violet-600 text-white' },
+  { card: 'border-amber-100 bg-amber-50/50', badge: 'bg-amber-500 text-white' },
+];
+
 export default function TransaksiEscrow() {
   const [openId, setOpenId] = useState(FAQ[0].id);
   const [searchQuery, setSearchQuery] = useState('');
@@ -79,24 +86,13 @@ export default function TransaksiEscrow() {
       onSearchChange={setSearchQuery}
     >
       {!searchQuery && (
-        <section className="pb-8">
-          <h2 className="text-[12px] font-bold uppercase tracking-[0.08em] text-neutral-400">
-            Alur Rekening Bersama
-          </h2>
-          <ol className="mt-3 divide-y divide-neutral-200 border-t border-b border-neutral-200">
-            {FLOW.map((step, index) => (
-              <li key={step.title} className="flex items-start gap-4 py-3.5">
-                <span className="text-[13px] font-bold text-primary-400 tabular-nums pt-0.5 shrink-0">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <div>
-                  <h3 className="text-body-2 font-semibold text-primary-500">
-                    {step.title}
-                  </h3>
-                  <p className="mt-0.5 text-body-3 text-neutral-400 leading-relaxed">
-                    {step.desc}
-                  </p>
-                </div>
+        <section className="pb-7">
+          <h2 className="text-[14px] font-bold text-slate-800">Alur Rekening Bersama</h2>
+          <ol className="mt-3 space-y-2.5 list-decimal pl-5 text-[13.5px] text-slate-600 leading-relaxed marker:font-semibold marker:text-[#0095DA]">
+            {FLOW.map((step) => (
+              <li key={step.title} className="pl-1">
+                <span className="font-semibold text-slate-800">{step.title}:</span>{' '}
+                {step.desc}
               </li>
             ))}
           </ol>

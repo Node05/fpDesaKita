@@ -96,6 +96,14 @@ const faqList = [
   },
 ];
 
+const TEAM_THEMES = [
+  { card: 'border-blue-100 bg-blue-50/40', role: 'text-blue-600' },
+  { card: 'border-emerald-100 bg-emerald-50/40', role: 'text-emerald-600' },
+  { card: 'border-amber-100 bg-amber-50/40', role: 'text-amber-600' },
+  { card: 'border-violet-100 bg-violet-50/40', role: 'text-violet-600' },
+  { card: 'border-rose-100 bg-rose-50/40', role: 'text-rose-600' },
+];
+
 export default function TentangDesaKita() {
   const [activeCategory, setActiveCategory] = useState('Semua');
   const [openIndex, setOpenIndex] = useState(0);
@@ -182,31 +190,37 @@ export default function TentangDesaKita() {
               basis data, hingga integrasi layanan backend.
             </p>
 
-            <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-              {node5Team.map((member, idx) => (
-                <div key={idx} className="flex flex-col">
-                  <div className="w-full aspect-[4/3] rounded-lg bg-neutral-100 border border-neutral-200 overflow-hidden flex items-center justify-center text-neutral-300 text-body-3 font-medium">
-                    {member.photo ? (
-                      <img
-                        src={member.photo}
-                        alt={member.name}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span>Foto {member.name}</span>
-                    )}
+            <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+              {node5Team.map((member, idx) => {
+                const theme = TEAM_THEMES[idx % TEAM_THEMES.length];
+                return (
+                  <div
+                    key={idx}
+                    className={`flex flex-col rounded-2xl border p-3 text-center transition hover:-translate-y-0.5 ${theme.card}`}
+                  >
+                    <div className="w-full aspect-[4/3] rounded-xl bg-white border border-slate-200/70 overflow-hidden flex items-center justify-center text-slate-400 text-body-3 font-medium">
+                      {member.photo ? (
+                        <img
+                          src={member.photo}
+                          alt={member.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span>Foto {member.name}</span>
+                      )}
+                    </div>
+                    <h3 className="mt-2.5 text-body-2 font-bold text-slate-900">
+                      {member.name}
+                    </h3>
+                    <p className={`text-[12px] font-semibold ${theme.role}`}>
+                      {member.role}
+                    </p>
+                    <p className="mt-1 text-[11.5px] text-slate-500 leading-relaxed">
+                      {member.note}
+                    </p>
                   </div>
-                  <h3 className="mt-2.5 text-body-2 font-bold text-neutral-500">
-                    {member.name}
-                  </h3>
-                  <p className="text-body-3 font-semibold text-tertiary-400">
-                    {member.role}
-                  </p>
-                  <p className="mt-1 text-body-3 text-neutral-400 leading-relaxed">
-                    {member.note}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
         </>
@@ -217,7 +231,7 @@ export default function TentangDesaKita() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 className="text-lg font-bold text-primary-500">Pertanyaan Umum</h2>
 
-          <div className="flex flex-wrap gap-4 border-b border-neutral-200">
+          <div className="flex flex-wrap gap-2">
             {faqCategories.map((category) => {
               const isActive = activeCategory === category;
               return (
@@ -228,10 +242,10 @@ export default function TentangDesaKita() {
                     setActiveCategory(category);
                     setOpenIndex(0);
                   }}
-                  className={`pb-2 text-body-3 font-semibold -mb-px border-b-2 transition cursor-pointer ${
+                  className={`rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition cursor-pointer ${
                     isActive
-                      ? 'text-primary-400 border-primary-400'
-                      : 'text-neutral-400 border-transparent hover:text-neutral-500'
+                      ? 'bg-cyan-600 text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-cyan-50 hover:text-cyan-700'
                   }`}
                 >
                   {category}

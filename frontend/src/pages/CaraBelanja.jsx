@@ -55,6 +55,16 @@ const STEPS = [
   },
 ];
 
+const STEP_COLORS = [
+  { badge: 'bg-blue-600 text-white', hover: 'hover:border-blue-300 hover:bg-blue-50/50' },
+  { badge: 'bg-emerald-600 text-white', hover: 'hover:border-emerald-300 hover:bg-emerald-50/50' },
+  { badge: 'bg-violet-600 text-white', hover: 'hover:border-violet-300 hover:bg-violet-50/50' },
+  { badge: 'bg-amber-500 text-white', hover: 'hover:border-amber-300 hover:bg-amber-50/50' },
+  { badge: 'bg-cyan-600 text-white', hover: 'hover:border-cyan-300 hover:bg-cyan-50/50' },
+  { badge: 'bg-rose-500 text-white', hover: 'hover:border-rose-300 hover:bg-rose-50/50' },
+  { badge: 'bg-indigo-600 text-white', hover: 'hover:border-indigo-300 hover:bg-indigo-50/50' },
+];
+
 export default function CaraBelanja() {
   const isLoggedIn = Boolean(getAuthToken());
   const [openId, setOpenId] = useState(STEPS[0].id);
@@ -87,27 +97,23 @@ export default function CaraBelanja() {
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
     >
-      {/* Ringkasan Alur Cepat — Flat Editorial Index */}
+      {/* Sub Topik ala Blibli Care */}
       {!searchQuery && (
         <section className="pb-7">
-          <h2 className="text-[12px] font-bold uppercase tracking-[0.08em] text-neutral-400">
-            Daftar Panduan
-          </h2>
-          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-8">
-            {STEPS.map((step, index) => (
-              <button
-                key={step.id}
-                type="button"
-                onClick={() => handleJump(step.id)}
-                className="flex items-baseline gap-3 border-b border-neutral-200/80 py-2.5 text-left text-body-2 text-neutral-500 transition hover:text-primary-400 cursor-pointer group"
-              >
-                <span className="text-[12px] font-semibold text-neutral-400 group-hover:text-primary-400 tabular-nums">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <span className="font-medium truncate">{step.short}</span>
-              </button>
+          <h2 className="text-[14px] font-bold text-slate-800">Sub Topik</h2>
+          <ul className="mt-3 space-y-2 list-disc pl-5 text-[13.5px] marker:text-slate-400">
+            {STEPS.map((step) => (
+              <li key={step.id}>
+                <button
+                  type="button"
+                  onClick={() => handleJump(step.id)}
+                  className="text-[#0095DA] hover:underline text-left cursor-pointer"
+                >
+                  {step.short}
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       )}
 

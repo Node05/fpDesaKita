@@ -63,6 +63,15 @@ const SECTIONS = [
   },
 ];
 
+const PRIVACY_DOTS = [
+  'bg-rose-500',
+  'bg-blue-500',
+  'bg-emerald-500',
+  'bg-violet-500',
+  'bg-amber-500',
+  'bg-cyan-500',
+];
+
 export default function KebijakanPrivasi() {
   const [openId, setOpenId] = useState(SECTIONS[0].id);
   const [searchQuery, setSearchQuery] = useState('');
@@ -101,9 +110,10 @@ export default function KebijakanPrivasi() {
           Tidak ditemukan topik yang cocok dengan "{searchQuery}".
         </p>
       ) : (
-        <ul className="divide-y divide-neutral-200 border-t border-neutral-200">
-          {filteredSections.map((sec) => {
+        <ul className="divide-y divide-slate-200 border-t border-slate-200">
+          {filteredSections.map((sec, idx) => {
             const isOpen = Boolean(searchQuery.trim()) || openId === sec.id;
+            const dotColor = PRIVACY_DOTS[idx % PRIVACY_DOTS.length];
             return (
               <li key={sec.id}>
                 <button
@@ -112,14 +122,17 @@ export default function KebijakanPrivasi() {
                   aria-expanded={isOpen}
                   className="w-full flex items-center justify-between gap-4 py-4 text-left cursor-pointer group"
                 >
-                  <span
-                    className={`text-body-2 font-medium transition ${
-                      isOpen
-                        ? 'text-primary-500 font-semibold'
-                        : 'text-neutral-500 group-hover:text-primary-400'
-                    }`}
-                  >
-                    {sec.title}
+                  <span className="flex items-center gap-3 min-w-0">
+                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotColor}`} />
+                    <span
+                      className={`text-body-2 transition ${
+                        isOpen
+                          ? 'text-primary-500 font-semibold'
+                          : 'font-medium text-slate-700 group-hover:text-primary-400'
+                      }`}
+                    >
+                      {sec.title}
+                    </span>
                   </span>
                   <svg
                     className={`w-4 h-4 text-neutral-400 shrink-0 transition-transform ${

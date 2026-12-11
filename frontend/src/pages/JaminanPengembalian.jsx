@@ -59,18 +59,16 @@ export default function JaminanPengembalian() {
     >
       {!searchQuery && (
         <section className="pb-7">
-          <div className="border-l-2 border-primary-500 bg-neutral-100/50 pl-5 pr-4 py-4">
-            <h2 className="text-body-2 font-bold text-primary-500">
-              Kondisi yang Dapat Diajukan Pengembalian
-            </h2>
-            <ul className="mt-2.5 space-y-1.5 list-disc pl-5 text-body-2 text-neutral-500 leading-6 marker:text-neutral-400">
-              {CONDITIONS.map((item) => (
-                <li key={item} className="pl-1">
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
+          <h2 className="text-[14px] font-bold text-slate-800">
+            Kondisi yang Dapat Diajukan
+          </h2>
+          <ul className="mt-3 space-y-2 list-disc pl-5 text-[13.5px] text-slate-600 leading-relaxed marker:text-slate-400">
+            {CONDITIONS.map((item) => (
+              <li key={item} className="pl-1">
+                {item}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
