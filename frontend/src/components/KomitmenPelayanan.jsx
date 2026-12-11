@@ -1,11 +1,9 @@
 import React from 'react';
 import Reveal from './ui/Reveal';
 
-// Kalau file SVG sudah ada di folder src/assets/icons/, hapus tanda komentar (//) di bawah ini:
 import iconPengiriman from '../assets/icons/Pengiriman.svg';
 import iconPengembalian from '../assets/icons/Pengembalian.svg';
-import iconHarga from '../assets/icons/harga.svg';
-// import iconEscrow from '../assets/icons/escrow.svg';
+import iconHarga from '../assets/icons/Harga.svg';
 
 const features = [
   {
