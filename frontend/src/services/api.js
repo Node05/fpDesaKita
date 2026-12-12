@@ -1,4 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || '';
+const API_BASE_URL = String(import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
 
 const TOKEN_STORAGE_KEY = 'desakita_token';
 const USER_STORAGE_KEY = 'desakita_user';

@@ -10,14 +10,35 @@ function isUserOnline(userId) {
   return Boolean(set && set.size > 0);
 }
 
+function normalizeOrigin(origin) {
+  return String(origin || '').trim().replace(/\/+$/, '');
+}
+
 function getAllowedOrigins() {
-  const raw =
-    process.env.CORS_ORIGINS ||
-    'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173';
-  return raw
+  const defaults = [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'http://localhost:4173',
+  ];
+  const fromEnv = [process.env.CORS_ORIGINS, process.env.FRONTEND_URL]
+    .filter(Boolean)
+    .join(',')
     .split(',')
-    .map((o) => o.trim())
+    .map(normalizeOrigin)
     .filter(Boolean);
+
+  return Array.from(new Set([...defaults, ...fromEnv]));
+}
+
+function isOriginAllowed(origin, allowedOrigins) {
+  if (!origin) return true;
+  const clean = normalizeOrigin(origin);
+  if (allowedOrigins.includes(clean)) return true;
+  // Izinkan domain deployment Vercel (production & preview) saat berjalan di Vercel
+  if (process.env.VERCEL && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(clean)) {
+    return true;
+  }
+  return false;
 }
 
 async function isConversationMember(conversationId, userId) {
@@ -34,7 +55,7 @@ function initChatSocket(httpServer) {
   ioInstance = new Server(httpServer, {
     cors: {
       origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (isOriginAllowed(origin, allowedOrigins)) {
           return callback(null, true);
         }
         return callback(new Error('Origin tidak diizinkan oleh CORS Socket.IO'));
@@ -154,4 +175,5 @@ module.exports = {
   getIO,
   isUserOnline,
   getAllowedOrigins,
+  isOriginAllowed,
 };

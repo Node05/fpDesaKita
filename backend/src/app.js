@@ -2,7 +2,7 @@ const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const apiRoutes = require('./routes');
-const { getAllowedOrigins } = require('./socket/chat.socket');
+const { getAllowedOrigins, isOriginAllowed } = require('./socket/chat.socket');
 
 const app = express();
 const allowedOrigins = getAllowedOrigins();
@@ -11,7 +11,7 @@ const allowedOrigins = getAllowedOrigins();
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (isOriginAllowed(origin, allowedOrigins)) {
         return callback(null, true);
       }
       return callback(new Error('Origin tidak diizinkan oleh kebijakan CORS.'));
