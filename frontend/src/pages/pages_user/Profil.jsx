@@ -1,236 +1,242 @@
-import React, { useState } from 'react';
-import UserLayout from '../../components/layout/UserLayout';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import UserLayout from '../../components/layout/UserLayout';
 import Button from '../../components/ui/Button';
+import {
+  getCurrentUser,
+  getMyReviews,
+  getMyUmkm,
+  getOrders,
+  getStoredUser,
+  getUmkm,
+  saveAuthSession,
+} from '../../services/api';
 
-const Icons = {
-  CheckCircle: ({ className = 'h-5 w-5' }) => (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-      <polyline points="22 4 12 14.01 9 11.01" />
-    </svg>
-  ),
-  Truck: ({ className = 'h-5 w-5' }) => (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="1" y="3" width="15" height="13" />
-      <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
-      <circle cx="5.5" cy="18.5" r="2.5" />
-      <circle cx="18.5" cy="18.5" r="2.5" />
-    </svg>
-  ),
-  Store: ({ className = 'h-5 w-5' }) => (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-      <polyline points="9 22 9 12 15 12 15 22" />
-    </svg>
-  ),
-  Heart: ({ className = 'h-5 w-5' }) => (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-    </svg>
-  ),
-  Edit: ({ className = 'h-3.5 w-3.5' }) => (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-    </svg>
-  ),
-  Settings: ({ className = 'h-4 w-4' }) => (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-    </svg>
-  ),
-  ArrowRight: ({ className = 'h-3.5 w-3.5' }) => (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="5" y1="12" x2="19" y2="12" />
-      <polyline points="12 5 19 12 12 19" />
-    </svg>
-  ),
+const FAVORITE_STORES_KEY = 'desakita_favorite_stores';
+
+const STATUS_BADGE = {
+  paid: { label: 'Lunas', style: 'bg-emerald-50 text-emerald-700' },
+  pending: { label: 'Belum Dibayar', style: 'bg-amber-50 text-amber-700' },
+  verifying: { label: 'Diproses', style: 'bg-blue-50 text-blue-700' },
+  failed: { label: 'Dibatalkan', style: 'bg-red-50 text-red-700' },
+  expired: { label: 'Kedaluwarsa', style: 'bg-neutral-100 text-neutral-500' },
 };
 
-const STATS = [
-  {
-    id: 'selesai',
-    value: '12',
-    label: 'Pesanan Selesai',
-    icon: Icons.CheckCircle,
-  },
-  {
-    id: 'dikirim',
-    value: '2',
-    label: 'Sedang Dikirim',
-    icon: Icons.Truck,
-  },
-  {
-    id: 'favorit',
-    value: '5',
-    label: 'Toko Favorit',
-    icon: Icons.Store,
-  },
-  {
-    id: 'kontribusi',
-    value: 'Rp 450.000',
-    label: 'Kontribusi UMKM',
-    icon: Icons.Heart,
-    isMoney: true,
-  },
-];
+const ROLE_LABELS = {
+  pembeli: 'Pembeli',
+  penjual: 'Mitra UMKM',
+  admin: 'Administrator',
+};
 
-const RECENT_ORDERS = [
-  {
-    id: 'INV/20250224/0981',
-    store: 'Toko Tani Makmur Bersama',
-    status: 'Diperjalanan',
-    statusStyle: 'bg-primary-100/45 text-primary-500',
-    product: 'Kopi Robusta Pasir Wangi (250gr)',
-    detail: 'Jumlah: 2 bungkus • Pengiriman Kurir Desa Express',
-    price: 'Rp 76.000',
-    note: 'Perkiraan tiba: Besok sore',
-    primaryAction: 'Lacak Pesanan',
-    image:
-      'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=200&q=80',
-  },
-  {
-    id: 'INV/20250225/1102',
-    store: 'Nasi Goreng',
-    status: 'Dikemas',
-    statusStyle: 'bg-neutral-100 text-neutral-500',
-    product: 'Nasi Goreng Jawa',
-    detail: 'Jumlah: 3 bungkus • Menunggu penjemputan mitra ekspedisi',
-    price: 'Rp 45.000',
-    note: 'Penjual sedang menyiapkan kemasan aman',
-    primaryAction: 'Lacak Pesanan',
-    image:
-      'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=200&q=80',
-  },
-  {
-    id: 'INV/20250218/0874',
-    store: 'Anyaman Bambu Mekar Sari',
-    status: 'Selesai',
-    statusStyle: 'bg-tertiary-100/35 text-tertiary-400',
-    product: 'Wadah Keranjang Anyaman Bambu Alami',
-    detail: 'Diterima oleh Budi pada 20 Feb 2025',
-    price: 'Rp 120.000',
-    note: 'Ulasan telah dikirim (5.0)',
-    primaryAction: 'Beli Lagi',
-    image:
-      'https://images.unsplash.com/photo-1595408076683-5d116b1c5f9b?auto=format&fit=crop&w=200&q=80',
-  },
-];
+function formatRupiah(amount) {
+  return `Rp ${Math.round(Number(amount) || 0).toLocaleString('id-ID')}`;
+}
 
-const INITIAL_FAVORITE_STORES = [
-  {
-    id: 'store-1',
-    name: 'Toko Tani Makmur Bersama',
-    location: 'Desa Sukamaju, Jawa Barat',
-    rating: '4.9',
-    productCount: '24 Produk',
-    saved: true,
-    image:
-      'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=120&q=80',
-  },
-  {
-    id: 'store-2',
-    name: 'Keripik Bu Wardah',
-    location: 'Garut, Jawa Barat',
-    rating: '4.8',
-    productCount: '15 Produk',
-    saved: true,
-    image:
-      'https://images.unsplash.com/photo-1621447504864-d8686e12698c?auto=format&fit=crop&w=120&q=80',
-  },
-  {
-    id: 'store-3',
-    name: 'Anyaman Bambu Mekar Sari',
-    location: 'Tasikmalaya, Jawa Barat',
-    rating: '5.0',
-    productCount: '38 Produk',
-    saved: true,
-    image:
-      'https://images.unsplash.com/photo-1595408076683-5d116b1c5f9b?auto=format&fit=crop&w=120&q=80',
-  },
-];
+function formatDate(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '-';
+  return d.toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function loadSavedStoreIds() {
+  try {
+    const raw = localStorage.getItem(FAVORITE_STORES_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
 
 export default function Profil() {
-  const [favoriteStores, setFavoriteStores] = useState(INITIAL_FAVORITE_STORES);
+  const [user, setUser] = useState(() => getStoredUser());
+  const [myStore, setMyStore] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [reviews, setReviews] = useState([]);
+  const [stores, setStores] = useState([]);
+  const [savedStoreIds, setSavedStoreIds] = useState(() => loadSavedStoreIds());
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+
+    Promise.allSettled([
+      getCurrentUser(),
+      getMyUmkm(),
+      getOrders(),
+      getMyReviews(),
+      getUmkm(),
+    ]).then(([meRes, myUmkmRes, ordersRes, reviewsRes, umkmRes]) => {
+      if (!active) return;
+
+      if (meRes.status === 'fulfilled' && meRes.value?.user) {
+        setUser(meRes.value.user);
+        saveAuthSession({ user: meRes.value.user });
+      }
+      if (myUmkmRes.status === 'fulfilled') {
+        setMyStore(myUmkmRes.value?.store || null);
+      }
+      if (ordersRes.status === 'fulfilled') {
+        const list = ordersRes.value?.orders || ordersRes.value || [];
+        setOrders(Array.isArray(list) ? list : []);
+      }
+      if (reviewsRes.status === 'fulfilled') {
+        setReviews(reviewsRes.value?.reviews || []);
+      }
+      if (umkmRes.status === 'fulfilled') {
+        const list = umkmRes.value?.data || umkmRes.value?.umkm || umkmRes.value || [];
+        setStores(Array.isArray(list) ? list : []);
+      }
+      setLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const toggleStoreSaved = (storeId) => {
-    setFavoriteStores((prev) =>
-      prev.map((store) =>
-        store.id === storeId ? { ...store, saved: !store.saved } : store
-      )
-    );
+    setSavedStoreIds((prev) => {
+      const exists = prev.includes(storeId);
+      const next = exists ? prev.filter((id) => id !== storeId) : [...prev, storeId];
+      localStorage.setItem(FAVORITE_STORES_KEY, JSON.stringify(next));
+      return next;
+    });
   };
+
+  const stats = useMemo(() => {
+    const paidOrders = orders.filter((o) => o.payment_status === 'paid');
+    const pendingOrders = orders.filter((o) => o.payment_status === 'pending');
+    const totalContribution = paidOrders.reduce(
+      (sum, o) => sum + (Number(o.total_amount) || 0),
+      0
+    );
+
+    return [
+      {
+        id: 'lunas',
+        value: String(paidOrders.length),
+        label: 'Pesanan Lunas',
+      },
+      {
+        id: 'pending',
+        value: String(pendingOrders.length),
+        label: 'Belum Dibayar',
+      },
+      {
+        id: 'ulasan',
+        value: String(reviews.length),
+        label: 'Ulasan Ditulis',
+      },
+      {
+        id: 'kontribusi',
+        value: formatRupiah(totalContribution),
+        label: 'Kontribusi UMKM',
+        isMoney: true,
+      },
+    ];
+  }, [orders, reviews]);
+
+  const recentOrders = useMemo(() => orders.slice(0, 4), [orders]);
+
+  const displayedStores = useMemo(() => {
+    const sorted = [...stores].sort((a, b) => {
+      const aSaved = savedStoreIds.includes(a.id) ? 1 : 0;
+      const bSaved = savedStoreIds.includes(b.id) ? 1 : 0;
+      return bSaved - aSaved;
+    });
+    return sorted.slice(0, 4);
+  }, [stores, savedStoreIds]);
+
+  const initials = (user?.name || 'U')
+    .split(' ')
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join('');
 
   return (
     <UserLayout>
       <div className="flex flex-col gap-6 font-primary text-neutral-500">
-        {/* HEADER PROFIL */}
-        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-neutral-200 bg-white p-6 sm:flex-row sm:items-start">
-          <div className="flex items-center gap-4">
-            <img
-              src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80"
-              alt="Budi Prasetyo"
-              className="h-20 w-20 shrink-0 rounded-full border border-neutral-200 object-cover sm:h-24 sm:w-24"
-            />
+        {/* HEADER PROFIL (Live dari PostgreSQL /api/auth/me) */}
+        <section className="flex flex-col justify-between gap-4 rounded-2xl border border-neutral-200 bg-white p-6 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-full bg-primary-500 text-2xl font-bold text-white">
+              {initials}
+            </div>
 
-            <div className="flex flex-col gap-1.5">
-              <h1 className="text-[28px] font-bold leading-tight text-primary-500 sm:text-heading-3">
-                Budi Prasetyo
+            <div className="flex flex-col gap-1 min-w-0">
+              <h1 className="truncate text-2xl font-bold leading-tight text-primary-500 sm:text-[28px]">
+                {user?.name || 'Pengguna DesaKita'}
               </h1>
-              <p className="text-body-2 text-neutral-400">
-                Bergabung sejak Jan 2024
+              <p className="truncate text-body-2 text-neutral-400">
+                {user?.email || '-'} &middot; {ROLE_LABELS[user?.role] || 'Pembeli'}
               </p>
-              <div className="pt-1.5">
-                  <Link to="/dashboard_umkm">
-                      <Button variant="primary" className="text-body-2!">Toko Saya</Button>
+              <p className="text-body-3 text-neutral-400">
+                Bergabung sejak {formatDate(user?.created_at)}
+              </p>
+              <div className="pt-1.5 flex flex-wrap gap-2">
+                {user?.role === 'admin' ? (
+                  <Link to="/dashboard_admin">
+                    <Button variant="primary" className="text-body-2!">
+                      Dashboard Admin
+                    </Button>
                   </Link>
+                ) : myStore ? (
+                  <Link to="/dashboard_umkm">
+                    <Button variant="primary" className="text-body-2!">
+                      Toko Saya
+                    </Button>
+                  </Link>
+                ) : (
+                  <Link to="/buka-toko">
+                    <Button variant="primary" className="text-body-2!">
+                      Buka Toko
+                    </Button>
+                  </Link>
+                )}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 self-end sm:self-start">
-            <Link to="/pengaturan">
-                <Button variant="outline" className="text-body-2!">Ubah Profil</Button>
+          <div className="flex items-center gap-2 self-end sm:self-start shrink-0">
+            <Link to="/pengaturanumum">
+              <Button variant="outline" className="text-body-2!">
+                Ubah Profil
+              </Button>
             </Link>
           </div>
         </section>
 
-        {/* 4 KARTU STATISTIK RINGKAS */}
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {STATS.map((stat) => {
-            const Icon = stat.icon;
-            return (
-              <div
-                key={stat.id}
-                className="flex items-center gap-4 rounded-2xl border border-neutral-200 bg-white p-4"
+        {/* 4 KARTU STATISTIK RINGKAS (Data Aktual) */}
+        <section className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+          {stats.map((stat) => (
+            <div
+              key={stat.id}
+              className="rounded-2xl border border-neutral-200 bg-white p-5"
+            >
+              <p className="text-body-3 font-medium text-neutral-400">
+                {stat.label}
+              </p>
+              <p
+                className={`mt-1.5 font-bold text-primary-500 tabular-nums ${
+                  stat.isMoney ? 'text-[19px] leading-7' : 'text-[26px] leading-8'
+                }`}
               >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-primary-500">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <p
-                    className={`font-bold text-primary-500 ${
-                      stat.isMoney
-                        ? 'text-[18px] leading-6 tracking-tight'
-                        : 'text-heading-3 leading-10'
-                    }`}
-                  >
-                    {stat.value}
-                  </p>
-                  <p className="truncate text-body-3 font-medium text-neutral-400">
-                    {stat.label}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
+                {loading ? '...' : stat.value}
+              </p>
+            </div>
+          ))}
         </section>
 
-        {/* DUA KOLOM: PESANAN TERKINI & TOKO LANGGANAN */}
+        {/* DUA KOLOM: PESANAN TERKINI & TOKO DESAKITA */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* KOLOM KIRI (7 KOLOM) */}
+          {/* KOLOM KIRI (7 KOLOM): PESANAN TERKINI */}
           <section className="flex flex-col gap-4 lg:col-span-7">
             <div className="flex items-end justify-between gap-2">
               <div>
@@ -238,149 +244,179 @@ export default function Profil() {
                   Pesanan Terkini
                 </h2>
                 <p className="text-body-3 text-neutral-400">
-                  Lacak proses pemesanan dan pengiriman barang dari desa
+                  Riwayat transaksi terbaru Anda dari database DesaKita
                 </p>
               </div>
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 text-body-3 font-semibold text-primary-400 hover:text-primary-500 cursor-pointer"
+              <Link
+                to="/pesanan"
+                className="text-body-3 font-semibold text-primary-400 hover:text-primary-500 hover:underline"
               >
-                <span>Lihat Semua</span>
-                <Icons.ArrowRight className="h-3.5 w-3.5" />
-              </button>
+                Lihat Semua &rarr;
+              </Link>
             </div>
 
-            <div className="flex flex-col gap-3.5">
-              {RECENT_ORDERS.map((order) => (
-                <article
-                  key={order.id}
-                  className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5"
+            {loading ? (
+              <div className="space-y-3">
+                <div className="h-28 animate-pulse rounded-2xl border border-neutral-200 bg-white" />
+                <div className="h-28 animate-pulse rounded-2xl border border-neutral-200 bg-white" />
+              </div>
+            ) : recentOrders.length === 0 ? (
+              <div className="rounded-2xl border border-neutral-200 bg-white p-8 text-center">
+                <p className="text-body-2 font-semibold text-neutral-500">
+                  Belum ada pesanan
+                </p>
+                <p className="mt-1 text-body-3 text-neutral-400">
+                  Mulai belanja hasil panen dan produk UMKM desa di halaman Beranda.
+                </p>
+                <Link
+                  to="/beranda"
+                  className="mt-4 inline-block rounded-lg bg-primary-400 px-4 py-2 text-body-3 font-semibold text-white hover:bg-primary-500 transition"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 pb-3 text-body-3">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Icons.Store className="h-3.5 w-3.5 text-primary-500" />
-                      <span className="font-semibold text-primary-500">
-                        {order.store}
-                      </span>
-                      <span className="text-neutral-300">•</span>
-                      <span className="font-medium text-neutral-400">
-                        {order.id}
-                      </span>
-                    </div>
+                  Jelajahi Produk
+                </Link>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3.5">
+                {recentOrders.map((order) => {
+                  const statusMeta = STATUS_BADGE[order.payment_status] || {
+                    label: order.payment_status,
+                    style: 'bg-neutral-100 text-neutral-500',
+                  };
+                  const firstItem = order.items?.[0];
+                  const extraCount = Math.max(0, (order.items?.length || 0) - 1);
 
-                    <span
-                      className={`rounded-full px-3 py-0.5 text-body-3 font-semibold ${order.statusStyle}`}
+                  return (
+                    <article
+                      key={order.order_code}
+                      className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5"
                     >
-                      {order.status}
-                    </span>
-                  </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 pb-3 text-body-3">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-semibold text-primary-500">
+                            {firstItem?.umkm_name || 'Mitra DesaKita'}
+                          </span>
+                          <span className="text-neutral-300">&bull;</span>
+                          <span className="font-medium text-neutral-400">
+                            {order.order_code}
+                          </span>
+                        </div>
 
-                  <div className="flex items-start gap-3.5">
-                    <img
-                      src={order.image}
-                      alt={order.product}
-                      className="h-16 w-16 shrink-0 rounded-xl border border-neutral-200 object-cover"
-                    />
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <h3 className="text-body-2 font-semibold text-neutral-500">
-                        {order.product}
-                      </h3>
-                      <p className="text-body-3 text-neutral-400">
-                        {order.detail}
-                      </p>
-                      <p className="pt-0.5 text-body-2 font-bold text-primary-500">
-                        {order.price}
-                      </p>
-                    </div>
-                  </div>
+                        <span
+                          className={`rounded-full px-3 py-0.5 text-[12px] font-semibold ${statusMeta.style}`}
+                        >
+                          {statusMeta.label}
+                        </span>
+                      </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200 pt-3">
-                    <span className="text-body-3 text-neutral-400">
-                      {order.note}
-                    </span>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="truncate text-body-2 font-semibold text-neutral-500">
+                            {firstItem?.product_name || 'Pesanan DesaKita'}
+                            {extraCount > 0 ? ` (+${extraCount} produk lainnya)` : ''}
+                          </h3>
+                          <p className="mt-0.5 text-body-3 text-neutral-400">
+                            {formatDate(order.created_at)} &middot; {order.shipping_method}
+                          </p>
+                        </div>
+                        <p className="shrink-0 text-body-2 font-bold text-primary-500 tabular-nums">
+                          {formatRupiah(order.total_amount)}
+                        </p>
+                      </div>
 
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-body-3 font-semibold text-primary-500 transition-colors hover:bg-neutral-100 cursor-pointer"
-                      >
-                        Rincian
-                      </button>
-                      <button
-                        type="button"
-                        className="rounded-lg bg-primary-400 px-3 py-1.5 text-body-3 font-semibold text-white transition-colors hover:bg-primary-500 cursor-pointer"
-                      >
-                        {order.primaryAction}
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
+                      <div className="flex items-center justify-end gap-2 border-t border-neutral-200 pt-3">
+                        <Link
+                          to="/pesanan"
+                          className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-body-3 font-semibold text-primary-500 transition hover:bg-neutral-100"
+                        >
+                          Lihat Detail
+                        </Link>
+                        {order.payment_status === 'pending' && (
+                          <Link
+                            to={`/bayar/${encodeURIComponent(order.order_code)}`}
+                            className="rounded-lg bg-primary-400 px-3 py-1.5 text-body-3 font-semibold text-white transition hover:bg-primary-500"
+                          >
+                            Bayar Sekarang
+                          </Link>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
           </section>
 
-          {/* KOLOM KANAN (5 KOLOM) */}
+          {/* KOLOM KANAN (5 KOLOM): TOKO UMKM DESAKITA */}
           <section className="flex flex-col gap-4 lg:col-span-5">
             <div className="flex items-end justify-between gap-2">
               <div>
                 <h2 className="text-body-1 font-bold text-primary-500">
-                  Toko Langganan
+                  Toko UMKM Desa
                 </h2>
                 <p className="text-body-3 text-neutral-400">
-                  Pelaku usaha desa yang sering dikunjungi
+                  Mitra usaha desa aktif di DesaKita
                 </p>
               </div>
-              <button
-                type="button"
-                className="text-body-3 font-semibold text-primary-400 hover:text-primary-500 cursor-pointer"
+              <Link
+                to="/toko"
+                className="text-body-3 font-semibold text-primary-400 hover:text-primary-500 hover:underline"
               >
-                Semua ({favoriteStores.length})
-              </button>
+                Semua ({stores.length})
+              </Link>
             </div>
 
-            <div className="flex flex-col gap-3.5">
-              {favoriteStores.map((store) => (
-                <div
-                  key={store.id}
-                  className="flex flex-col gap-3.5 rounded-2xl border border-neutral-200 bg-white p-5"
-                >
-                  <div className="flex items-start gap-3.5">
-                    <img
-                      src={store.image}
-                      alt={store.name}
-                      className="h-12 w-12 shrink-0 rounded-full border border-neutral-200 object-cover"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-body-2 font-bold text-primary-500">
-                        {store.name}
-                      </h3>
-                      <p className="truncate text-body-3 text-neutral-400">
-                        {store.location}
-                      </p>
-                      <p className="mt-1 text-body-3 text-neutral-400">
-                        Rating {store.rating} • {store.productCount}
-                      </p>
+            {loading ? (
+              <div className="space-y-3">
+                <div className="h-24 animate-pulse rounded-2xl border border-neutral-200 bg-white" />
+                <div className="h-24 animate-pulse rounded-2xl border border-neutral-200 bg-white" />
+              </div>
+            ) : displayedStores.length === 0 ? (
+              <div className="rounded-2xl border border-neutral-200 bg-white p-6 text-center text-body-3 text-neutral-400">
+                Belum ada data toko UMKM.
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3.5">
+                {displayedStores.map((store) => {
+                  const isSaved = savedStoreIds.includes(store.id);
+                  return (
+                    <div
+                      key={store.id}
+                      className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5"
+                    >
+                      <div className="min-w-0">
+                        <h3 className="truncate text-body-2 font-bold text-primary-500">
+                          {store.name}
+                        </h3>
+                        <p className="truncate text-body-3 text-neutral-400">
+                          {store.village || store.address || 'DesaKita'}
+                          {store.district ? `, ${store.district}` : ''}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 border-t border-neutral-200 pt-3">
+                        <Link
+                          to={`/toko/${store.slug}`}
+                          className="flex-1 rounded-lg border border-neutral-200 bg-white py-1.5 text-center text-body-3 font-semibold text-primary-500 transition hover:bg-neutral-100"
+                        >
+                          Kunjungi Toko
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => toggleStoreSaved(store.id)}
+                          className={`rounded-lg border px-3 py-1.5 text-body-3 font-semibold transition cursor-pointer ${
+                            isSaved
+                              ? 'border-primary-300 bg-primary-100/25 text-primary-500'
+                              : 'border-neutral-200 bg-white text-neutral-400 hover:bg-neutral-100 hover:text-primary-500'
+                          }`}
+                        >
+                          {isSaved ? 'Tersimpan' : 'Simpan'}
+                        </button>
+                      </div>
                     </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 border-t border-neutral-200 pt-3">
-                    <button
-                      type="button"
-                      className="flex-1 rounded-lg border border-neutral-200 bg-white py-1.5 text-body-3 font-semibold text-primary-500 transition-colors hover:bg-neutral-100 cursor-pointer"
-                    >
-                      Kunjungi Toko
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => toggleStoreSaved(store.id)}
-                      className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-body-3 font-semibold text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-primary-500 cursor-pointer"
-                    >
-                      {store.saved ? 'Tersimpan' : 'Simpan'}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </section>
         </div>
       </div>

@@ -61,6 +61,56 @@ async function fetchGatewayStatus(orderCode) {
   }
 }
 
+async function markOrderPaidAndDeductStock(orderCode) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const ordRes = await client.query(
+      'SELECT id, payment_status, stock_deducted FROM orders WHERE order_code = $1 FOR UPDATE',
+      [orderCode]
+    );
+    if (ordRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return false;
+    }
+
+    const ord = ordRes.rows[0];
+    await client.query(
+      "UPDATE orders SET payment_status = 'paid', updated_at = NOW() WHERE id = $1",
+      [ord.id]
+    );
+
+    if (!ord.stock_deducted) {
+      const itemsRes = await client.query(
+        'SELECT product_id, quantity FROM order_items WHERE order_id = $1 AND product_id IS NOT NULL',
+        [ord.id]
+      );
+      for (const item of itemsRes.rows) {
+        await client.query(
+          `UPDATE products
+           SET stock = GREATEST(0, stock - $1),
+               availability = CASE
+                 WHEN GREATEST(0, stock - $1) = 0 THEN 'unavailable'::product_availability
+                 ELSE availability
+               END,
+               updated_at = CURRENT_TIMESTAMP
+           WHERE id = $2`,
+          [item.quantity, item.product_id]
+        );
+      }
+      await client.query('UPDATE orders SET stock_deducted = true WHERE id = $1', [ord.id]);
+    }
+
+    await client.query('COMMIT');
+    return true;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 async function createCheckout(req, res) {
   const client = await pool.connect();
 
@@ -85,7 +135,7 @@ async function createCheckout(req, res) {
 
     const dbProductsRes = await client.query(
       `
-      SELECT p.id, p.name, p.price::float AS price, u.name AS umkm_name
+      SELECT p.id, p.name, p.price::float AS price, p.stock, p.availability, u.name AS umkm_name
       FROM products p
       JOIN umkm u ON u.id = p.umkm_id
       WHERE p.id = ANY($1::bigint[])
@@ -102,6 +152,11 @@ async function createCheckout(req, res) {
       const dbProd = productMap.get(String(rawItem.id));
       if (!dbProd) continue;
       const qty = Math.max(1, Number(rawItem.quantity || 1));
+      if (dbProd.availability !== 'available' || Number(dbProd.stock) < qty) {
+        return res.status(400).json({
+          error: `Stok "${dbProd.name}" tidak mencukupi (tersisa ${dbProd.stock}).`,
+        });
+      }
       const price = Math.round(Number(dbProd.price));
       const lineTotal = price * qty;
       subtotal += lineTotal;
@@ -325,10 +380,14 @@ async function confirmPayment(req, res) {
     const nextStatus = syncedStatus || order.payment_status;
 
     if (nextStatus !== order.payment_status) {
-      await pool.query(
-        'UPDATE orders SET payment_status = $1, updated_at = NOW() WHERE order_code = $2',
-        [nextStatus, orderCode]
-      );
+      if (nextStatus === 'paid') {
+        await markOrderPaidAndDeductStock(orderCode);
+      } else {
+        await pool.query(
+          'UPDATE orders SET payment_status = $1, updated_at = NOW() WHERE order_code = $2',
+          [nextStatus, orderCode]
+        );
+      }
     }
 
     res.json({
@@ -356,10 +415,7 @@ async function verifyPaymentByAdmin(req, res) {
       return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
     }
 
-    await pool.query(
-      "UPDATE orders SET payment_status = 'paid', updated_at = NOW() WHERE order_code = $1",
-      [orderCode]
-    );
+    await markOrderPaidAndDeductStock(orderCode);
 
     res.json({
       message: 'Pembayaran berhasil diverifikasi oleh admin.',
@@ -400,10 +456,14 @@ async function handleWebhook(req, res) {
 
     const nextStatus = mapGatewayStatus(transactionStatus, fraudStatus);
 
-    await pool.query(
-      'UPDATE orders SET payment_status = $1, updated_at = NOW() WHERE order_code = $2',
-      [nextStatus, orderCode]
-    );
+    if (nextStatus === 'paid') {
+      await markOrderPaidAndDeductStock(orderCode);
+    } else {
+      await pool.query(
+        'UPDATE orders SET payment_status = $1, updated_at = NOW() WHERE order_code = $2',
+        [nextStatus, orderCode]
+      );
+    }
 
     res.json({ received: true, orderCode, paymentStatus: nextStatus });
   } catch (err) {
@@ -440,10 +500,14 @@ async function getOrderStatus(req, res) {
     if (order.payment_status === 'pending' || order.payment_status === 'verifying') {
       const synced = await fetchGatewayStatus(orderCode);
       if (synced && synced !== order.payment_status) {
-        await pool.query(
-          'UPDATE orders SET payment_status = $1, updated_at = NOW() WHERE order_code = $2',
-          [synced, orderCode]
-        );
+        if (synced === 'paid') {
+          await markOrderPaidAndDeductStock(orderCode);
+        } else {
+          await pool.query(
+            'UPDATE orders SET payment_status = $1, updated_at = NOW() WHERE order_code = $2',
+            [synced, orderCode]
+          );
+        }
         order = { ...order, payment_status: synced };
       }
     }
@@ -477,6 +541,7 @@ async function listOrders(req, res) {
         o.total_amount::float AS total_amount,
         o.payment_method,
         o.payment_status,
+        o.fulfillment_status,
         o.cancel_reason,
         o.qris_url,
         o.qris_string,
@@ -486,6 +551,7 @@ async function listOrders(req, res) {
             json_build_object(
               'product_id', oi.product_id,
               'product_name', oi.product_name,
+              'product_slug', p.slug,
               'umkm_name', oi.umkm_name,
               'price', oi.price::float,
               'quantity', oi.quantity,
@@ -496,6 +562,7 @@ async function listOrders(req, res) {
         ) AS items
       FROM orders o
       LEFT JOIN order_items oi ON oi.order_id = o.id
+      LEFT JOIN products p ON p.id = oi.product_id
       ${whereSql}
       GROUP BY o.id
       ORDER BY o.created_at DESC
@@ -567,6 +634,46 @@ async function cancelOrder(req, res) {
   }
 }
 
+async function confirmOrderReceived(req, res) {
+  try {
+    const { orderCode } = req.params;
+    const found = await pool.query(
+      'SELECT id, order_code, user_id, payment_status, fulfillment_status FROM orders WHERE order_code = $1 LIMIT 1',
+      [orderCode]
+    );
+
+    if (found.rows.length === 0) {
+      return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
+    }
+
+    const order = found.rows[0];
+    if (
+      req.user.role !== ROLES.ADMIN &&
+      order.user_id &&
+      String(order.user_id) !== String(req.user.id)
+    ) {
+      return res.status(403).json({ error: 'Anda tidak berhak mengonfirmasi pesanan ini.' });
+    }
+
+    if (order.payment_status !== 'paid') {
+      return res.status(400).json({ error: 'Hanya pesanan yang sudah lunas yang dapat dikonfirmasi diterima.' });
+    }
+
+    await pool.query(
+      "UPDATE orders SET fulfillment_status = 'selesai', updated_at = NOW() WHERE id = $1",
+      [order.id]
+    );
+
+    res.json({
+      message: 'Pesanan berhasil dikonfirmasi telah diterima.',
+      order_code: orderCode,
+      fulfillment_status: 'selesai',
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Gagal mengonfirmasi penerimaan pesanan.', detail: err.message });
+  }
+}
+
 module.exports = {
   createCheckout,
   confirmPayment,
@@ -575,4 +682,5 @@ module.exports = {
   getOrderStatus,
   listOrders,
   cancelOrder,
+  confirmOrderReceived,
 };

@@ -2,17 +2,24 @@ import React, { useState } from 'react';
 import Button from '../ui/Button';
 import SearchBar from '../ui/SearchBar';
 import logoDesaKita from '../../assets/icons/desakita-logo.svg';
+import logoDesaKitaSeller from '../../assets/desakita-seller.png';
 import supportIcon from '../../assets/support.png';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { getAuthToken } from '../../services/api';
+
+const SELLER_ROUTES = ['/dashboard_umkm', '/kelolatoko', '/kelolaproduk', '/pengaturan-toko', '/buka-toko'];
 
 export default function Navbar({
-  isLoggedIn = false,
+  isLoggedIn,
   showLandingEnter = false,
   searchPlaceholder = 'Cari beras organik, jagung pipil, bibit kacang...',
   onSearch,
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const isSellerPage = SELLER_ROUTES.some((prefix) => pathname.startsWith(prefix));
+  const effectiveLoggedIn = isLoggedIn ?? (isSellerPage || Boolean(getAuthToken()));
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -30,14 +37,14 @@ export default function Navbar({
     <nav className="w-full bg-neutral-100 border-b border-neutral-300 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-4 py-3">
-          {/* Logo DesaKita */}
+          {/* Logo DesaKita / DesaKita Seller */}
           <Link
-            to={isLoggedIn ? '/beranda' : '/'}
+            to={isSellerPage ? '/dashboard_umkm' : effectiveLoggedIn ? '/beranda' : '/'}
             className="flex items-center shrink-0"
           >
             <img
-              src={logoDesaKita}
-              alt="DesaKita"
+              src={isSellerPage ? logoDesaKitaSeller : logoDesaKita}
+              alt={isSellerPage ? 'DesaKita Seller' : 'DesaKita'}
               className="h-9 md:h-10 w-auto object-contain"
             />
           </Link>
@@ -58,7 +65,7 @@ export default function Navbar({
                 <Button variant="primary">Masuk</Button>
               </Link>
             </div>
-          ) : !isLoggedIn ? (
+          ) : !effectiveLoggedIn ? (
             <div className="order-2 md:order-3 flex items-center gap-5 shrink-0">
               <Link to="/login">
                 <Button variant="outline">Masuk</Button>

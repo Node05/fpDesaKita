@@ -156,6 +156,33 @@ export default function SieDrilldownModal({
                 </div>
               ))}
             </div>
+          ) : config.type === 'interactions' ? (
+            <div className="divide-y divide-neutral-200">
+              {rows.map((r) => (
+                <div
+                  key={r.id}
+                  className="flex items-center justify-between gap-4 px-6 py-3.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-body-3 font-semibold text-primary-500">
+                      {r.product_name || r.umkm_name}
+                    </p>
+                    <p className="text-[12px] text-neutral-400">
+                      {r.umkm_name} • {formatDateTime(r.created_at)}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      r.interaction_type === 'view_product'
+                        ? 'bg-cyan-50 text-cyan-700'
+                        : 'bg-blue-50 text-blue-700'
+                    }`}
+                  >
+                    {r.interaction_type === 'view_product' ? 'Lihat Produk' : 'Lihat Toko'}
+                  </span>
+                </div>
+              ))}
+            </div>
           ) : config.type === 'umkm' ? (
             <div className="divide-y divide-neutral-200">
               {rows.map((u) => (

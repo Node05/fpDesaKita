@@ -2,12 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import UserLayout from '../../components/layout/UserLayout';
 import hapusKeranjangImg from '../../assets/hapus-keranjang.png';
+import { getProducts } from '../../services/api';
 import {
   getCartItems,
   removeFromCart,
   removeSelectedCartItems,
   setAllCartSelected,
   setStoreCartSelected,
+  syncCartStocks,
   toggleCartItemSelected,
   updateCartQuantity,
 } from '../../services/cart';
@@ -23,6 +25,17 @@ export default function Keranjang() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    let active = true;
+    getProducts()
+      .then((freshProducts) => {
+        if (active && Array.isArray(freshProducts)) {
+          setItems(syncCartStocks(freshProducts));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleQtyChange = (productId, delta) => {
@@ -358,6 +371,24 @@ export default function Keranjang() {
                                         </span>{' '}
                                         / {item.unit || 'pcs'}
                                       </p>
+
+                                      {item.stock !== undefined && item.stock !== null && (
+                                        <p
+                                          className={`mt-1 text-[11px] font-semibold ${
+                                            Number(item.stock) <= 0
+                                              ? 'text-red-600'
+                                              : Number(item.stock) <= 10 || item.quantity >= Number(item.stock)
+                                                ? 'text-amber-600'
+                                                : 'text-neutral-400'
+                                          }`}
+                                        >
+                                          {Number(item.stock) <= 0
+                                            ? 'Stok habis'
+                                            : item.quantity >= Number(item.stock)
+                                              ? `Maksimal stok tercapai (${item.stock})`
+                                              : `Sisa stok: ${item.stock}`}
+                                        </p>
+                                      )}
                                     </div>
                                   </div>
 
@@ -382,9 +413,14 @@ export default function Keranjang() {
                                         </span>
                                         <button
                                           type="button"
+                                          disabled={
+                                            item.stock !== undefined &&
+                                            item.stock !== null &&
+                                            item.quantity >= Number(item.stock)
+                                          }
                                           onClick={() => handleQtyChange(item.id, 1)}
                                           aria-label="Tambah jumlah"
-                                          className="w-8 h-8 flex items-center justify-center text-neutral-500 hover:bg-neutral-100 font-bold text-sm transition cursor-pointer"
+                                          className="w-8 h-8 flex items-center justify-center text-neutral-500 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-sm transition cursor-pointer"
                                         >
                                           +
                                         </button>

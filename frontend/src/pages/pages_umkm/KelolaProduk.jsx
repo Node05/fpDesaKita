@@ -1,742 +1,614 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import SidebarUmkm from '../../components/layout/SidebarUmkm';
+import {
+  createMyUmkmProduct,
+  deleteMyUmkmProduct,
+  getMyUmkmProducts,
+  updateMyUmkmProduct,
+  uploadImageFile,
+} from '../../services/api';
 
-const INITIAL_PRODUCTS = [
-  {
-    id: 'prd-1',
-    name: 'Nasi Gurih Original',
-    sku: 'BP0-05',
-    category: 'Beras Organik',
-    price: 12000,
-    hpp: 64000,
-    unit: 'porsi',
-    stock: 45,
-    isActive: true,
-    sold: 240,
-    image:
-      'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=200&q=80',
-  },
-  {
-    id: 'prd-2',
-    name: 'Nasi Gurih Usus',
-    sku: 'MHL-50',
-    category: 'Madu & Herbal',
-    price: 15000,
-    hpp: 105000,
-    unit: 'porsi',
-    stock: 18,
-    isActive: true,
-    sold: 95,
-    image:
-      'https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=200&q=80',
-  },
-  {
-    id: 'prd-3',
-    name: 'Gula Aren Cetak Asli 1kg',
-    sku: 'GAC-01',
-    category: 'Madu & Herbal',
-    price: 26000,
-    hpp: 20000,
-    unit: 'kg',
-    stock: 0,
-    isActive: false,
-    sold: 88,
-    image:
-      'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=200&q=80',
-  },
-  {
-    id: 'prd-4',
-    name: 'Sambal Terasi Rumahan 200gr',
-    sku: 'STR-12',
-    category: 'Makanan/Minuman',
-    price: 22000,
-    hpp: 14000,
-    unit: 'botol',
-    stock: 32,
-    isActive: true,
-    sold: 142,
-    image:
-      'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=200&q=80',
-  },
-  {
-    id: 'prd-5',
-    name: 'Kopi Robusta Lereng Desa 250gr',
-    sku: 'KRL-08',
-    category: 'Beras Organik',
-    price: 45000,
-    hpp: 30000,
-    unit: 'pack',
-    stock: 4,
-    isActive: true,
-    sold: 118,
-    image:
-      'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=200&q=80',
-  },
-  {
-    id: 'prd-6',
-    name: 'Keripik Tempe Gurih 500gr',
-    sku: 'KTG-19',
-    category: 'Makanan/Minuman',
-    price: 18000,
-    hpp: 11500,
-    unit: 'bungkus',
-    stock: 27,
-    isActive: true,
-    sold: 152,
-    image:
-      'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=200&q=80',
-  },
-];
+function formatRupiah(value) {
+  return `Rp ${Math.round(Number(value) || 0).toLocaleString('id-ID')}`;
+}
 
 const EMPTY_FORM = {
   name: '',
   sku: '',
-  category: 'Makanan/Minuman',
+  category_id: '',
   price: '',
-  hpp: '',
-  unit: 'porsi',
-  stock: '',
-  isActive: true,
+  unit: 'pcs',
+  stock: '20',
+  description: '',
+  image: '',
+  availability: 'available',
 };
 
-function formatRupiah(value) {
-  return `Rp ${Number(value || 0).toLocaleString('id-ID')}`;
-}
-
 export default function KelolaProdukUmkm() {
-  const [products, setProducts] = useState(INITIAL_PRODUCTS);
+  const [store, setStore] = useState(null);
+  const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [noStore, setNoStore] = useState(false);
+  const [error, setError] = useState('');
+
   const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('Semua Kategori');
-  const [statusTab, setStatusTab] = useState('semua');
-  const [page, setPage] = useState(1);
-  const [notice, setNotice] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
+  const [toast, setToast] = useState('');
 
-  const totalSku = products.length;
-  const activeCount = products.filter((p) => p.isActive && p.stock > 0).length;
-  const needActionCount = products.filter((p) => p.stock <= 5).length;
-  const totalSoldUnits = products.reduce((acc, p) => acc + (p.sold || 0), 0);
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 3200);
+  };
 
-  const tabCounts = useMemo(() => {
-    const active = products.filter((p) => p.isActive && p.stock > 0).length;
-    const outOfStock = products.filter((p) => p.stock === 0).length;
-    const archived = products.filter((p) => !p.isActive && p.stock > 0).length;
-    return {
-      all: products.length,
-      active,
-      outOfStock,
-      archived,
-    };
-  }, [products]);
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    setNoStore(false);
+    try {
+      const res = await getMyUmkmProducts();
+      setStore(res.store || null);
+      setProducts(res.products || []);
+      setCategories(res.categories || []);
+    } catch (err) {
+      if (err.status === 404 || String(err.message || '').toLowerCase().includes('belum terdaftar')) {
+        setNoStore(true);
+      } else {
+        setError(err.message || 'Gagal memuat daftar produk.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
-
-    return products.filter((item) => {
-      const matchSearch =
+    return products.filter((p) => {
+      const matchQuery =
         !q ||
-        item.name.toLowerCase().includes(q) ||
-        item.sku.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q);
-
-      const matchCategory =
-        categoryFilter === 'Semua Kategori' || item.category === categoryFilter;
-
-      if (statusTab === 'aktif') return matchSearch && matchCategory && item.isActive && item.stock > 0;
-      if (statusTab === 'habis') return matchSearch && matchCategory && item.stock === 0;
-      if (statusTab === 'diarsipkan') return matchSearch && matchCategory && !item.isActive && item.stock > 0;
-
-      return matchSearch && matchCategory;
+        p.name?.toLowerCase().includes(q) ||
+        p.sku?.toLowerCase().includes(q) ||
+        p.category_name?.toLowerCase().includes(q);
+      const matchStatus =
+        statusFilter === 'all' ||
+        (statusFilter === 'available' && p.availability === 'available') ||
+        (statusFilter === 'unavailable' && p.availability !== 'available') ||
+        (statusFilter === 'low_stock' && Number(p.stock || 0) <= 10);
+      return matchQuery && matchStatus;
     });
-  }, [products, search, categoryFilter, statusTab]);
+  }, [products, search, statusFilter]);
 
-  const pageSize = 3;
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const paginatedProducts = filteredProducts.slice(
-    (safePage - 1) * pageSize,
-    safePage * pageSize
-  );
+  const summary = useMemo(() => {
+    const active = products.filter((p) => p.availability === 'available').length;
+    const lowStock = products.filter((p) => Number(p.stock || 0) <= 10).length;
+    const totalSold = products.reduce((s, p) => s + Number(p.sold || 0), 0);
+    return { total: products.length, active, lowStock, totalSold };
+  }, [products]);
 
-  const handleToggleStatus = (id) => {
-    setProducts((prev) =>
-      prev.map((item) => {
-        if (item.id !== id) return item;
-        const nextActive = !item.isActive;
-        setNotice(
-          `Status "${item.name}" diubah menjadi ${nextActive ? 'Aktif' : 'Nonaktif'}.`
-        );
-        return { ...item, isActive: nextActive };
-      })
-    );
-  };
-
-  const handleQuickRestock = (id, addedQty = 15) => {
-    setProducts((prev) =>
-      prev.map((item) => {
-        if (item.id !== id) return item;
-        const nextStock = (item.stock || 0) + addedQty;
-        setNotice(
-          `Stok "${item.name}" ditambah +${addedQty} ${item.unit} (total ${nextStock}).`
-        );
-        return {
-          ...item,
-          stock: nextStock,
-          isActive: true,
-        };
-      })
-    );
-  };
-
-  const handleDeleteProduct = (id, name) => {
-    setProducts((prev) => prev.filter((item) => item.id !== id));
-    setNotice(`Produk "${name}" dihapus dari daftar.`);
-  };
-
-  const handleOpenAddModal = () => {
+  const openCreateModal = () => {
     setEditingId(null);
-    setFormData(EMPTY_FORM);
-    setIsModalOpen(true);
-  };
-
-  const handleOpenEditModal = (product) => {
-    setEditingId(product.id);
-    setFormData({
-      name: product.name,
-      sku: product.sku,
-      category: product.category,
-      price: String(product.price),
-      hpp: String(product.hpp),
-      unit: product.unit,
-      stock: String(product.stock),
-      isActive: product.isActive,
+    setFormError('');
+    setForm({
+      ...EMPTY_FORM,
+      category_id: categories[0]?.id ? String(categories[0].id) : '',
     });
-    setIsModalOpen(true);
+    setModalOpen(true);
   };
 
-  const handleSaveProduct = (e) => {
+  const openEditModal = (product) => {
+    setEditingId(product.id);
+    setFormError('');
+    setForm({
+      name: product.name || '',
+      sku: product.sku || '',
+      category_id: String(product.category_id || categories[0]?.id || ''),
+      price: String(Math.round(product.price || 0)),
+      unit: product.unit || 'pcs',
+      stock: String(product.stock ?? 0),
+      description: product.description || '',
+      image: product.image || '',
+      availability: product.availability || 'available',
+    });
+    setModalOpen(true);
+  };
+
+  const handleUploadProductImage = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFormError('');
+    if (file.size > 5 * 1024 * 1024) {
+      setFormError('Ukuran gambar maksimal 5MB.');
+      return;
+    }
+    setUploadingImage(true);
+    try {
+      const res = await uploadImageFile(file, 'products');
+      setForm((f) => ({ ...f, image: res.url }));
+      showToast('Foto produk berhasil diunggah ke Cloudinary.');
+    } catch (err) {
+      setFormError(err.message || 'Gagal mengunggah foto produk.');
+    } finally {
+      setUploadingImage(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name.trim()) return;
+    setFormError('');
 
-    const parsedPrice = Number(formData.price) || 0;
-    const parsedHpp = Number(formData.hpp) || 0;
-    const parsedStock = Math.max(0, Number(formData.stock) || 0);
-
-    if (editingId) {
-      setProducts((prev) =>
-        prev.map((item) =>
-          item.id === editingId
-            ? {
-                ...item,
-                name: formData.name.trim(),
-                sku: formData.sku.trim() || item.sku,
-                category: formData.category,
-                price: parsedPrice,
-                hpp: parsedHpp,
-                unit: formData.unit.trim() || 'pcs',
-                stock: parsedStock,
-                isActive: parsedStock === 0 ? false : formData.isActive,
-              }
-            : item
-        )
-      );
-      setNotice(`Produk "${formData.name.trim()}" berhasil diperbarui.`);
-    } else {
-      const newProduct = {
-        id: `prd-${Date.now()}`,
-        name: formData.name.trim(),
-        sku: formData.sku.trim() || `SKU-${Math.floor(100 + Math.random() * 900)}`,
-        category: formData.category,
-        price: parsedPrice,
-        hpp: parsedHpp,
-        unit: formData.unit.trim() || 'pcs',
-        stock: parsedStock,
-        isActive: parsedStock > 0 && formData.isActive,
-        sold: 0,
-        image: INITIAL_PRODUCTS[0].image,
-      };
-      setProducts((prev) => [newProduct, ...prev]);
-      setNotice(`Produk baru "${newProduct.name}" berhasil ditambahkan.`);
+    if (!form.name.trim()) {
+      setFormError('Nama produk wajib diisi.');
+      return;
+    }
+    if (!form.category_id) {
+      setFormError('Pilih kategori produk terlebih dahulu.');
+      return;
+    }
+    if (!Number(form.price) || Number(form.price) <= 0) {
+      setFormError('Harga produk harus lebih dari Rp 0.');
+      return;
     }
 
-    setIsModalOpen(false);
-    setEditingId(null);
-    setFormData(EMPTY_FORM);
+    setSubmitting(true);
+    try {
+      const payload = {
+        name: form.name.trim(),
+        sku: form.sku.trim(),
+        category_id: Number(form.category_id),
+        price: Number(form.price),
+        unit: form.unit.trim() || 'pcs',
+        stock: Math.max(0, parseInt(form.stock, 10) || 0),
+        description: form.description.trim(),
+        image: form.image.trim(),
+        availability: form.availability,
+      };
+
+      if (editingId) {
+        await updateMyUmkmProduct(editingId, payload);
+        showToast('Perubahan produk berhasil disimpan.');
+      } else {
+        await createMyUmkmProduct(payload);
+        showToast('Produk baru berhasil ditambahkan ke katalog.');
+      }
+      setModalOpen(false);
+      await loadData();
+    } catch (err) {
+      setFormError(err.message || 'Gagal menyimpan produk.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleToggleAvailability = async (product) => {
+    const nextAvail = product.availability === 'available' ? 'unavailable' : 'available';
+    try {
+      await updateMyUmkmProduct(product.id, { availability: nextAvail });
+      setProducts((prev) =>
+        prev.map((p) => (p.id === product.id ? { ...p, availability: nextAvail } : p))
+      );
+      showToast(
+        nextAvail === 'available'
+          ? `${product.name} kembali aktif di katalog.`
+          : `${product.name} dinonaktifkan sementara.`
+      );
+    } catch (err) {
+      showToast(err.message || 'Gagal mengubah status produk.');
+    }
+  };
+
+  const handleDelete = async (product) => {
+    setDeletingId(product.id);
+    try {
+      const res = await deleteMyUmkmProduct(product.id);
+      showToast(res.message || 'Produk berhasil dihapus.');
+      await loadData();
+    } catch (err) {
+      showToast(err.message || 'Gagal menghapus produk.');
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-white font-primary text-neutral-500">
+    <div className="min-h-screen bg-[#F8FAFC] font-primary text-slate-700">
       <Navbar />
 
-      <div className="mx-auto flex max-w-[1360px] flex-col gap-7 px-4 py-7 sm:px-6 lg:flex-row lg:items-start lg:gap-8 lg:px-8">
-        <div className="w-full shrink-0 lg:w-[250px]">
-          <SidebarUmkm activeId="kelola-produk" />
+      {toast && (
+        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-[#082567] px-4 py-2.5 text-[13px] font-medium text-white shadow-lg">
+          {toast}
         </div>
+      )}
 
-        <main className="min-w-0 flex-1">
-          <div className="flex flex-col gap-6">
-            {/* Header Halaman */}
-            <header className="flex flex-col justify-between gap-4 rounded-2xl border border-neutral-200 bg-white p-6 sm:flex-row sm:items-center">
-              <div>
-                <h1 className="text-[24px] font-bold tracking-tight text-primary-500 sm:text-[28px]">
-                  Kelola Produk UMKM Desa
-                </h1>
-                <p className="mt-0.5 text-body-2 text-neutral-400">
-                  Atur stok, harga jual, dan status tayang produk toko Anda di DesaKita.
-                </p>
-              </div>
+      <div className="mx-auto flex max-w-[1380px] flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:items-start lg:gap-7 lg:px-8">
+        <SidebarUmkm activeId="kelola-produk" />
 
-              <button
-                type="button"
-                onClick={handleOpenAddModal}
-                className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-lg bg-primary-400 px-4 py-2 text-body-3 font-semibold text-white transition-colors hover:bg-primary-500 cursor-pointer"
+        <main className="min-w-0 flex-1 space-y-6">
+          {loading ? (
+            <div className="space-y-4">
+              <div className="h-24 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+              <div className="h-80 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+            </div>
+          ) : noStore ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
+              <h1 className="text-[20px] font-bold text-[#082567]">Toko Belum Terdaftar</h1>
+              <p className="mt-2 text-[14px] text-slate-500">
+                Buka toko UMKM terlebih dahulu untuk mulai menambahkan dan mengelola produk.
+              </p>
+              <Link
+                to="/buka-toko"
+                className="mt-5 inline-flex rounded-xl bg-[#082567] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#0D358C]"
               >
-                <span>+ Tambah Produk</span>
-              </button>
-            </header>
+                Buka Toko Sekarang
+              </Link>
+            </div>
+          ) : error ? (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-[14px] text-red-700">
+              {error}
+            </div>
+          ) : (
+            <>
+              <header className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 sm:flex-row sm:items-center sm:px-6">
+                <div>
+                  <h1 className="text-[20px] font-bold text-[#082567]">Kelola Produk</h1>
+                  <p className="mt-0.5 text-[13px] text-slate-500">
+                    Katalog produk aktif milik <span className="font-semibold text-slate-700">{store?.name}</span>
+                  </p>
+                </div>
 
-            {notice && (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-neutral-100/70 px-4 py-2.5 text-body-3 font-medium text-primary-500">
-                <span>{notice}</span>
                 <button
                   type="button"
-                  onClick={() => setNotice('')}
-                  className="text-neutral-400 hover:text-primary-500 cursor-pointer"
+                  onClick={openCreateModal}
+                  className="inline-flex w-fit items-center gap-2 rounded-xl bg-[#082567] px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#0D358C] cursor-pointer"
                 >
-                  Tutup
+                  <span>+ Tambah Produk</span>
                 </button>
-              </div>
-            )}
+              </header>
 
-            {/* 4 Ringkasan Produk */}
-            <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-2xl border border-neutral-200 bg-white p-5">
-                <p className="text-body-3 text-neutral-400">Total Produk</p>
-                <p className="mt-2 text-[20px] font-bold tracking-tight text-primary-500 tabular-nums">
-                  {totalSku} SKU
-                </p>
-                <p className="mt-1.5 text-body-3 text-neutral-400">
-                  Terdaftar di etalase
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-neutral-200 bg-white p-5">
-                <p className="text-body-3 text-neutral-400">Produk Aktif</p>
-                <p className="mt-2 text-[20px] font-bold tracking-tight text-primary-500 tabular-nums">
-                  {activeCount} produk
-                </p>
-                <p className="mt-1.5 text-body-3 text-tertiary-400">
-                  Siap dibeli pembeli
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-neutral-200 bg-white p-5">
-                <p className="text-body-3 text-neutral-400">Stok Menipis / Habis</p>
-                <p className="mt-2 text-[20px] font-bold tracking-tight text-primary-500 tabular-nums">
-                  {needActionCount} produk
-                </p>
-                <p className="mt-1.5 text-body-3 text-neutral-400">
-                  Perlu cek restok
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-neutral-200 bg-white p-5">
-                <p className="text-body-3 text-neutral-400">Total Terjual</p>
-                <p className="mt-2 text-[20px] font-bold tracking-tight text-primary-500 tabular-nums">
-                  {totalSoldUnits} unit
-                </p>
-                <p className="mt-1.5 text-body-3 text-neutral-400">
-                  Akumulasi penjualan
-                </p>
-              </div>
-            </section>
-
-            {/* Filter & Tab Status */}
-            <section className="rounded-2xl border border-neutral-200 bg-white p-5 space-y-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
-                  }}
-                  placeholder="Cari nama produk atau kode SKU..."
-                  className="h-10 flex-1 rounded-lg border border-neutral-200 bg-white px-3.5 text-body-2 text-neutral-500 outline-none focus:border-primary-300"
-                />
-
-                <select
-                  value={categoryFilter}
-                  onChange={(e) => {
-                    setCategoryFilter(e.target.value);
-                    setPage(1);
-                  }}
-                  className="h-10 rounded-lg border border-neutral-200 bg-white px-3.5 text-body-3 font-semibold text-neutral-500 outline-none focus:border-primary-300 cursor-pointer"
-                >
-                  <option value="Semua Kategori">Semua Kategori</option>
-                  <option value="Beras Organik">Beras Organik</option>
-                  <option value="Madu & Herbal">Madu &amp; Herbal</option>
-                  <option value="Makanan/Minuman">Makanan/Minuman</option>
-                </select>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {[
-                  { id: 'semua', label: `Semua (${tabCounts.all})` },
-                  { id: 'aktif', label: `Aktif (${tabCounts.active})` },
-                  { id: 'habis', label: `Habis (${tabCounts.outOfStock})` },
-                  { id: 'diarsipkan', label: `Nonaktif (${tabCounts.archived})` },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => {
-                      setStatusTab(tab.id);
-                      setPage(1);
-                    }}
-                    className={`rounded-lg px-3.5 py-1.5 text-body-3 font-semibold transition-colors cursor-pointer ${
-                      statusTab === tab.id
-                        ? 'bg-primary-400 text-white'
-                        : 'border border-neutral-200 bg-white text-neutral-500 hover:bg-neutral-100/60'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            {/* Daftar Produk */}
-            <section className="rounded-2xl border border-neutral-200 bg-white p-6">
-              <div className="mb-4 flex items-center justify-between gap-2 border-b border-neutral-200 pb-3.5">
-                <h2 className="text-body-1 font-bold text-primary-500">
-                  Daftar Produk
-                </h2>
-                <span className="text-body-3 text-neutral-400">
-                  {filteredProducts.length} produk ditemukan
-                </span>
-              </div>
-
-              {paginatedProducts.length === 0 ? (
-                <div className="py-10 text-center text-body-2 text-neutral-400">
-                  Tidak ada produk yang sesuai dengan filter.
+              {/* Ringkasan Produk */}
+              <section className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
+                  <p className="text-[12px] text-slate-500">Total Produk</p>
+                  <p className="mt-1.5 text-[22px] font-bold text-[#082567] tabular-nums">{summary.total}</p>
                 </div>
-              ) : (
-                <div className="divide-y divide-neutral-200">
-                  {paginatedProducts.map((product) => {
-                    const isZeroStock = product.stock === 0;
-                    const isLowStock = product.stock > 0 && product.stock <= 5;
-
-                    return (
-                      <div
-                        key={product.id}
-                        className="flex flex-col justify-between gap-4 py-4 first:pt-0 last:pb-0 md:flex-row md:items-center"
-                      >
-                        <div className="flex min-w-0 items-start gap-3.5">
-                          <img
-                            src={product.image}
-                            alt={product.name}
-                            className="h-14 w-14 shrink-0 rounded-xl border border-neutral-200 object-cover"
-                          />
-                          <div className="min-w-0 space-y-1">
-                            <p className="text-body-2 font-bold text-primary-500">
-                              {product.name}
-                            </p>
-                            <p className="text-body-3 text-neutral-400">
-                              SKU: {product.sku} • {product.category} • Terjual {product.sold} {product.unit}
-                            </p>
-                            <div className="flex flex-wrap items-center gap-2 pt-0.5 text-body-3">
-                              <span className="font-bold text-neutral-500 tabular-nums">
-                                {formatRupiah(product.price)}
-                              </span>
-                              <span className="text-neutral-400">•</span>
-                              <span
-                                className={
-                                  isZeroStock
-                                    ? 'font-semibold text-primary-400'
-                                    : isLowStock
-                                    ? 'font-semibold text-neutral-500'
-                                    : 'font-semibold text-tertiary-400'
-                                }
-                              >
-                                Stok: {product.stock} {product.unit}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2 md:justify-end">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleStatus(product.id)}
-                            className={`rounded-lg px-3 py-1.5 text-body-3 font-semibold transition-colors cursor-pointer ${
-                              product.isActive
-                                ? 'bg-tertiary-100/35 text-tertiary-400'
-                                : 'border border-neutral-200 bg-white text-neutral-400 hover:bg-neutral-100/60'
-                            }`}
-                          >
-                            {product.isActive ? 'Aktif' : 'Nonaktif'}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleQuickRestock(product.id, 10)}
-                            className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-body-3 font-semibold text-primary-500 transition-colors hover:bg-neutral-100/60 cursor-pointer"
-                          >
-                            +10 Stok
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEditModal(product)}
-                            className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-body-3 font-semibold text-neutral-500 transition-colors hover:bg-neutral-100/60 cursor-pointer"
-                          >
-                            Edit
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteProduct(product.id, product.name)}
-                            className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-body-3 font-semibold text-neutral-400 transition-colors hover:text-primary-500 cursor-pointer"
-                          >
-                            Hapus
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
+                  <p className="text-[12px] text-slate-500">Produk Aktif</p>
+                  <p className="mt-1.5 text-[22px] font-bold text-emerald-700 tabular-nums">{summary.active}</p>
                 </div>
-              )}
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
+                  <p className="text-[12px] text-slate-500">Stok Menipis (≤10)</p>
+                  <p className="mt-1.5 text-[22px] font-bold text-amber-600 tabular-nums">{summary.lowStock}</p>
+                </div>
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
+                  <p className="text-[12px] text-slate-500">Total Terjual</p>
+                  <p className="mt-1.5 text-[22px] font-bold text-[#2563EB] tabular-nums">{summary.totalSold}</p>
+                </div>
+              </section>
 
-              {/* Pagination */}
-              <div className="mt-5 flex flex-col items-center justify-between gap-3 border-t border-neutral-200 pt-4 text-body-3 sm:flex-row">
-                <span className="text-neutral-400">
-                  Menampilkan{' '}
-                  {filteredProducts.length === 0
-                    ? 0
-                    : (safePage - 1) * pageSize + 1}
-                  {' - '}
-                  {Math.min(safePage * pageSize, filteredProducts.length)} dari{' '}
-                  {filteredProducts.length} produk
-                </span>
+              {/* Filter & Tabel Produk */}
+              <section className="rounded-2xl border border-slate-200/80 bg-white p-6">
+                <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Cari nama produk, SKU, atau kategori..."
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-[13px] text-slate-800 focus:border-[#2563EB] focus:outline-none sm:max-w-xs"
+                  />
 
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={safePage <= 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="rounded-lg border border-neutral-200 bg-white px-3 py-1 font-semibold text-neutral-500 disabled:opacity-40 cursor-pointer"
-                  >
-                    Sebelumnya
-                  </button>
-
-                  {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
-                    (num) => (
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { id: 'all', label: 'Semua' },
+                      { id: 'available', label: 'Aktif' },
+                      { id: 'unavailable', label: 'Nonaktif' },
+                      { id: 'low_stock', label: 'Stok Menipis' },
+                    ].map((f) => (
                       <button
-                        key={num}
+                        key={f.id}
                         type="button"
-                        onClick={() => setPage(num)}
-                        className={`h-8 w-8 rounded-lg text-body-3 font-semibold cursor-pointer ${
-                          safePage === num
-                            ? 'bg-primary-400 text-white'
-                            : 'border border-neutral-200 bg-white text-neutral-500 hover:bg-neutral-100/60'
+                        onClick={() => setStatusFilter(f.id)}
+                        className={`rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors cursor-pointer ${
+                          statusFilter === f.id
+                            ? 'bg-[#082567] text-white'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                       >
-                        {num}
+                        {f.label}
                       </button>
-                    )
-                  )}
-
-                  <button
-                    type="button"
-                    disabled={safePage >= totalPages}
-                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    className="rounded-lg border border-neutral-200 bg-white px-3 py-1 font-semibold text-neutral-500 disabled:opacity-40 cursor-pointer"
-                  >
-                    Selanjutnya
-                  </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            </section>
-          </div>
+
+                {filteredProducts.length === 0 ? (
+                  <div className="py-12 text-center">
+                    <p className="text-[14px] font-medium text-slate-600">
+                      Belum ada produk yang sesuai filter.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={openCreateModal}
+                      className="mt-3 rounded-xl bg-blue-50 px-4 py-2 text-[13px] font-semibold text-[#2563EB] hover:bg-blue-100 cursor-pointer"
+                    >
+                      + Tambah Produk Pertama
+                    </button>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-[13px]">
+                      <thead>
+                        <tr className="border-b border-slate-100 text-[12px] text-slate-400">
+                          <th className="pb-3 font-medium">Produk</th>
+                          <th className="pb-3 font-medium">Kategori</th>
+                          <th className="pb-3 font-medium text-right">Harga</th>
+                          <th className="pb-3 font-medium text-right">Stok</th>
+                          <th className="pb-3 font-medium text-right">Terjual</th>
+                          <th className="pb-3 font-medium text-center">Status</th>
+                          <th className="pb-3 font-medium text-right">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {filteredProducts.map((p) => (
+                          <tr key={p.id} className="hover:bg-slate-50/60">
+                            <td className="py-3.5 pr-4">
+                              <div className="flex items-center gap-3">
+                                {p.image ? (
+                                  <img
+                                    src={p.image}
+                                    alt={p.name}
+                                    className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 object-cover"
+                                  />
+                                ) : (
+                                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-400">
+                                    IMG
+                                  </div>
+                                )}
+                                <div className="min-w-0">
+                                  <p className="font-semibold text-slate-800">{p.name}</p>
+                                  <p className="text-[11px] text-slate-400">
+                                    {p.sku || `PRD-${p.id}`} • per {p.unit}
+                                  </p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-3.5 text-slate-600">{p.category_name}</td>
+                            <td className="py-3.5 text-right font-semibold text-[#082567] tabular-nums">
+                              {formatRupiah(p.price)}
+                            </td>
+                            <td className="py-3.5 text-right tabular-nums">
+                              <span
+                                className={`font-semibold ${
+                                  Number(p.stock) <= 10 ? 'text-amber-600' : 'text-slate-700'
+                                }`}
+                              >
+                                {p.stock}
+                              </span>
+                            </td>
+                            <td className="py-3.5 text-right text-slate-600 tabular-nums">
+                              {p.sold || 0}
+                            </td>
+                            <td className="py-3.5 text-center">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleAvailability(p)}
+                                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold cursor-pointer ${
+                                  p.availability === 'available'
+                                    ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                    : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                                }`}
+                              >
+                                {p.availability === 'available' ? 'Aktif' : 'Nonaktif'}
+                              </button>
+                            </td>
+                            <td className="py-3.5 text-right">
+                              <div className="inline-flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => openEditModal(p)}
+                                  className="rounded-lg border border-slate-200 px-2.5 py-1 text-[12px] font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={deletingId === p.id}
+                                  onClick={() => handleDelete(p)}
+                                  className="rounded-lg border border-red-200 px-2.5 py-1 text-[12px] font-medium text-red-600 hover:bg-red-50 disabled:opacity-50 cursor-pointer"
+                                >
+                                  {deletingId === p.id ? '...' : 'Hapus'}
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            </>
+          )}
         </main>
       </div>
 
       {/* Modal Tambah / Edit Produk */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-neutral-200 bg-white p-6">
-            <div className="mb-4 flex items-center justify-between border-b border-neutral-200 pb-3">
-              <h2 className="text-body-1 font-bold text-primary-500">
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4 backdrop-blur-[1px]">
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-[17px] font-bold text-[#082567]">
                 {editingId ? 'Edit Produk' : 'Tambah Produk Baru'}
-              </h2>
+              </h3>
               <button
                 type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="rounded-lg px-2 py-1 text-body-3 font-semibold text-neutral-400 hover:text-primary-500 cursor-pointer"
+                onClick={() => setModalOpen(false)}
+                className="rounded-lg px-2 py-1 text-[14px] text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
               >
-                Tutup
+                ✕
               </button>
             </div>
 
-            <form onSubmit={handleSaveProduct} className="space-y-4 text-body-2">
+            {formError && (
+              <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-[12px] font-medium text-red-700">
+                {formError}
+              </div>
+            )}
+
+            <div className="mt-4 space-y-3.5">
               <div>
-                <label className="mb-1 block text-body-3 font-semibold text-neutral-500">
-                  Nama Produk *
-                </label>
+                <label className="block text-[12px] font-semibold text-slate-600">Nama Produk</label>
                 <input
                   type="text"
-                  required
-                  value={formData.name}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, name: e.target.value }))
-                  }
-                  placeholder="Contoh: Beras Merah Organik 5kg"
-                  className="h-10 w-full rounded-lg border border-neutral-200 px-3 text-body-2 text-neutral-500 outline-none focus:border-primary-300"
+                  value={form.name}
+                  onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                  placeholder="Contoh: Beras Organik 5kg"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-[13px] focus:border-[#2563EB] focus:outline-none"
                 />
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-body-3 font-semibold text-neutral-500">
-                    Kode SKU
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.sku}
-                    onChange={(e) =>
-                      setFormData((prev) => ({ ...prev, sku: e.target.value }))
-                    }
-                    placeholder="Contoh: BMO-05"
-                    className="h-10 w-full rounded-lg border border-neutral-200 px-3 text-body-2 text-neutral-500 outline-none focus:border-primary-300"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-body-3 font-semibold text-neutral-500">
-                    Kategori
-                  </label>
+                  <label className="block text-[12px] font-semibold text-slate-600">Kategori</label>
                   <select
-                    value={formData.category}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        category: e.target.value,
-                      }))
-                    }
-                    className="h-10 w-full rounded-lg border border-neutral-200 bg-white px-3 text-body-2 text-neutral-500 outline-none focus:border-primary-300"
+                    value={form.category_id}
+                    onChange={(e) => setForm((f) => ({ ...f, category_id: e.target.value }))}
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] focus:border-[#2563EB] focus:outline-none"
                   >
-                    <option value="Beras Organik">Beras Organik</option>
-                    <option value="Madu & Herbal">Madu &amp; Herbal</option>
-                    <option value="Makanan/Minuman">Makanan/Minuman</option>
+                    {categories.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-body-3 font-semibold text-neutral-500">
-                    Harga Jual (Rp) *
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    required
-                    value={formData.price}
-                    onChange={(e) =>
-                      setFormData((prev) => ({ ...prev, price: e.target.value }))
-                    }
-                    placeholder="75000"
-                    className="h-10 w-full rounded-lg border border-neutral-200 px-3 text-body-2 text-neutral-500 outline-none focus:border-primary-300"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-body-3 font-semibold text-neutral-500">
-                    HPP / Modal (Rp)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={formData.hpp}
-                    onChange={(e) =>
-                      setFormData((prev) => ({ ...prev, hpp: e.target.value }))
-                    }
-                    placeholder="55000"
-                    className="h-10 w-full rounded-lg border border-neutral-200 px-3 text-body-2 text-neutral-500 outline-none focus:border-primary-300"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-body-3 font-semibold text-neutral-500">
-                    Stok Tersedia
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={formData.stock}
-                    onChange={(e) =>
-                      setFormData((prev) => ({ ...prev, stock: e.target.value }))
-                    }
-                    placeholder="20"
-                    className="h-10 w-full rounded-lg border border-neutral-200 px-3 text-body-2 text-neutral-500 outline-none focus:border-primary-300"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-body-3 font-semibold text-neutral-500">
-                    Satuan
-                  </label>
+                  <label className="block text-[12px] font-semibold text-slate-600">SKU (Opsional)</label>
                   <input
                     type="text"
-                    value={formData.unit}
-                    onChange={(e) =>
-                      setFormData((prev) => ({ ...prev, unit: e.target.value }))
-                    }
-                    placeholder="porsi / kg / botol"
-                    className="h-10 w-full rounded-lg border border-neutral-200 px-3 text-body-2 text-neutral-500 outline-none focus:border-primary-300"
+                    value={form.sku}
+                    onChange={(e) => setForm((f) => ({ ...f, sku: e.target.value }))}
+                    placeholder="TTS-001"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-[13px] focus:border-[#2563EB] focus:outline-none"
                   />
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 pt-1 text-body-3 text-neutral-500 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={formData.isActive}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      isActive: e.target.checked,
-                    }))
-                  }
-                  className="h-4 w-4 rounded accent-primary-400"
-                />
-                <span>Tampilkan produk sebagai Aktif</span>
-              </label>
-
-              <div className="flex justify-end gap-2 border-t border-neutral-200 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-body-3 font-semibold text-neutral-500 hover:bg-neutral-100/60 cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-lg bg-primary-400 px-4 py-2 text-body-3 font-semibold text-white hover:bg-primary-500 cursor-pointer"
-                >
-                  Simpan Produk
-                </button>
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[12px] font-semibold text-slate-600">Harga (Rp)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={form.price}
+                    onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
+                    placeholder="50000"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] focus:border-[#2563EB] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[12px] font-semibold text-slate-600">Stok</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={form.stock}
+                    onChange={(e) => setForm((f) => ({ ...f, stock: e.target.value }))}
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] focus:border-[#2563EB] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[12px] font-semibold text-slate-600">Satuan</label>
+                  <input
+                    type="text"
+                    value={form.unit}
+                    onChange={(e) => setForm((f) => ({ ...f, unit: e.target.value }))}
+                    placeholder="kg / pcs"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px] focus:border-[#2563EB] focus:outline-none"
+                  />
+                </div>
               </div>
-            </form>
-          </div>
+
+              <div>
+                <label className="block text-[12px] font-semibold text-slate-600">Foto Produk</label>
+                <div className="mt-1.5 flex items-center gap-3">
+                  {form.image ? (
+                    <img
+                      src={form.image}
+                      alt="Preview produk"
+                      className="h-14 w-14 shrink-0 rounded-xl border border-slate-200 object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-[11px] font-semibold text-slate-400">
+                      Foto
+                    </div>
+                  )}
+                  <div className="flex-1 space-y-1.5">
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-[12px] font-semibold text-[#082567] transition-colors hover:bg-slate-100">
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        onChange={handleUploadProductImage}
+                        disabled={uploadingImage}
+                        className="hidden"
+                      />
+                      <span>{uploadingImage ? 'Mengunggah ke Cloudinary...' : 'Upload Foto (JPG/PNG/WebP)'}</span>
+                    </label>
+                    <input
+                      type="url"
+                      value={form.image}
+                      onChange={(e) => setForm((f) => ({ ...f, image: e.target.value }))}
+                      placeholder="Atau tempel URL gambar..."
+                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-[12px] focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-semibold text-slate-600">Deskripsi</label>
+                <textarea
+                  rows={3}
+                  value={form.description}
+                  onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                  placeholder="Jelaskan keunggulan dan detail produk..."
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-[13px] focus:border-[#2563EB] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="mt-5 flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="flex-1 rounded-xl border border-slate-200 py-2.5 text-[13px] font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="flex-1 rounded-xl bg-[#082567] py-2.5 text-[13px] font-semibold text-white hover:bg-[#0D358C] disabled:opacity-60 cursor-pointer"
+              >
+                {submitting ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Tambah Produk'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

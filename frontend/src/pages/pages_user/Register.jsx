@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../components/layout/AuthLayout';
+import GoogleAuthButton from '../../components/auth/GoogleAuthButton';
 import Input from '../../components/ui/Input';
 import { registerUser } from '../../services/api';
 
@@ -15,6 +16,14 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+
+  const handleGoogleSuccess = useCallback(() => {
+    navigate('/beranda', { replace: true });
+  }, [navigate]);
+
+  const handleGoogleError = useCallback((msg) => {
+    setError(msg || 'Gagal mendaftar dengan Google.');
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -158,6 +167,13 @@ export default function Register() {
         >
           {loading ? 'Mendaftarkan...' : 'Daftar'}
         </button>
+
+        <GoogleAuthButton
+          text="signup_with"
+          disabled={loading}
+          onSuccess={handleGoogleSuccess}
+          onError={handleGoogleError}
+        />
 
         {/* Link ke Login */}
         <p className="text-center text-body-2 font-primary text-neutral-400 mt-2">

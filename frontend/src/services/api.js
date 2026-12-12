@@ -95,16 +95,53 @@ export const resendAdminOtp = (payload) =>
 
 export const getCurrentUser = () => apiRequest('/api/auth/me');
 
+export const updateUserProfile = (payload) =>
+  apiRequest('/api/auth/profile', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+
 export const changePassword = (payload) =>
   apiRequest('/api/auth/password', {
     method: 'PUT',
     body: JSON.stringify(payload),
   });
 
+export const deleteUserAccount = (payload) =>
+  apiRequest('/api/auth/account', {
+    method: 'DELETE',
+    body: JSON.stringify(payload),
+  });
+
+// Product Reviews
+export const getProductReviews = (productId) =>
+  apiRequest(`/api/reviews/product/${productId}`);
+
+export const getMyReviews = () => apiRequest('/api/reviews/my');
+
+export const submitProductReview = (productId, payload) =>
+  apiRequest(`/api/reviews/product/${productId}`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const deleteProductReview = (reviewId) =>
+  apiRequest(`/api/reviews/${reviewId}`, {
+    method: 'DELETE',
+  });
+
 // Public Catalog
 export const getCategories = () => apiRequest('/api/categories');
 
 export const getUmkm = () => apiRequest('/api/umkm');
+
+export const getMyUmkm = () => apiRequest('/api/umkm/mine');
+
+export const createMyUmkm = (payload) =>
+  apiRequest('/api/umkm', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 
 export const getUmkmBySlug = (slug) =>
   apiRequest(`/api/umkm/${encodeURIComponent(slug)}`);
@@ -244,3 +281,76 @@ export const markChatRead = (conversationId) =>
   });
 
 export const getChatUnreadCount = () => apiRequest('/api/chat/unread-count');
+
+// ==================== PORTAL UMKM SELLER ====================
+export const getSellerDashboard = (period = '7d') =>
+  apiRequest(`/api/umkm/mine/dashboard?period=${encodeURIComponent(period)}`);
+
+export const updateMyUmkmStore = (payload) =>
+  apiRequest('/api/umkm/mine', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+
+export const updateSellerOrderStatus = (orderId, fulfillment_status) =>
+  apiRequest(`/api/umkm/mine/orders/${orderId}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ fulfillment_status }),
+  });
+
+export const requestEscrowWithdraw = (payload) =>
+  apiRequest('/api/umkm/mine/withdraw', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const getMyUmkmProducts = () => apiRequest('/api/umkm/mine/products');
+
+export const createMyUmkmProduct = (payload) =>
+  apiRequest('/api/umkm/mine/products', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const updateMyUmkmProduct = (productId, payload) =>
+  apiRequest(`/api/umkm/mine/products/${productId}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+
+export const deleteMyUmkmProduct = (productId) =>
+  apiRequest(`/api/umkm/mine/products/${productId}`, {
+    method: 'DELETE',
+  });
+
+export const loginWithGoogle = (credential) =>
+  apiRequest('/api/auth/google', {
+    method: 'POST',
+    body: JSON.stringify({ credential }),
+  });
+
+export const confirmOrderReceived = (orderCode) =>
+  apiRequest(`/api/payments/orders/${encodeURIComponent(orderCode)}/receive`, {
+    method: 'PATCH',
+  });
+
+export async function uploadImageFile(file, folder = 'products') {
+  const token = getAuthToken();
+  const formData = new FormData();
+  formData.append('image', file);
+  formData.append('folder', folder);
+
+  const response = await fetch(`${API_BASE_URL}/api/uploads/image`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: formData,
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const err = new Error(data.error || 'Gagal mengunggah gambar.');
+    err.status = response.status;
+    throw err;
+  }
+  return data;
+}

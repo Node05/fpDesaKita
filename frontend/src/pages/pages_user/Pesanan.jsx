@@ -5,10 +5,25 @@ import QrisPaymentModal from '../../components/ui/QrisPaymentModal';
 import batalPesananImg from '../../assets/batal-pesanan.png';
 import {
   cancelOrder,
+  confirmOrderReceived,
+  getMyReviews,
   getOrders,
   getPaymentStatus,
+  submitProductReview,
 } from '../../services/api';
 import { getRecentOrderCodes } from '../../services/payment';
+
+const RECEIVED_ORDERS_KEY = 'desakita_received_orders';
+
+function loadReceivedOrderCodes() {
+  try {
+    const raw = localStorage.getItem(RECEIVED_ORDERS_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
 
 const STATUS_TABS = [
   { id: 'all', label: 'Semua' },
@@ -26,6 +41,18 @@ const CANCEL_REASONS = [
   'Kendala pembayaran QRIS',
   'Lainnya',
 ];
+
+const FULFILLMENT_STEPS = [
+  { key: 'perlu_diproses', label: 'Diproses Penjual' },
+  { key: 'siap_kirim', label: 'Siap Kirim' },
+  { key: 'dikirim', label: 'Dalam Pengiriman' },
+  { key: 'selesai', label: 'Selesai' },
+];
+
+function getFulfillmentStepIndex(status) {
+  const idx = FULFILLMENT_STEPS.findIndex((s) => s.key === status);
+  return idx >= 0 ? idx : 0;
+}
 
 function getStatusMeta(status) {
   if (status === 'paid') {
@@ -92,6 +119,83 @@ export default function Pesanan() {
   const [cancelReason, setCancelReason] = useState('');
   const [customCancelReason, setCustomCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
+
+  // Terima barang & Ulasan Produk
+  const [receivedCodes, setReceivedCodes] = useState(() => loadReceivedOrderCodes());
+  const [myReviewsByProduct, setMyReviewsByProduct] = useState({});
+  const [reviewTarget, setReviewTarget] = useState(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewHover, setReviewHover] = useState(0);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewSaving, setReviewSaving] = useState(false);
+  const [reviewError, setReviewError] = useState('');
+
+  const loadMyReviews = useCallback(async () => {
+    try {
+      const res = await getMyReviews();
+      const map = {};
+      for (const rev of res?.reviews || []) {
+        map[Number(rev.productId)] = rev;
+      }
+      setMyReviewsByProduct(map);
+    } catch {
+      // silent
+    }
+  }, []);
+
+  useEffect(() => {
+    loadMyReviews();
+  }, [loadMyReviews]);
+
+  const handleMarkReceived = async (orderCode) => {
+    setBusyCode(orderCode);
+    try {
+      await confirmOrderReceived(orderCode);
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.order_code === orderCode ? { ...o, fulfillment_status: 'selesai' } : o
+        )
+      );
+      setReceivedCodes((prev) => {
+        if (prev.includes(orderCode)) return prev;
+        const next = [...prev, orderCode];
+        localStorage.setItem(RECEIVED_ORDERS_KEY, JSON.stringify(next));
+        return next;
+      });
+    } catch {
+      // Fallback: tetap tampilkan error ringan jika gagal
+    } finally {
+      setBusyCode('');
+    }
+  };
+
+  const openReviewModal = (item) => {
+    const existing = myReviewsByProduct[Number(item.product_id)];
+    setReviewTarget(item);
+    setReviewRating(existing?.rating || 5);
+    setReviewHover(0);
+    setReviewComment(existing?.comment || '');
+    setReviewError('');
+  };
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    if (!reviewTarget?.product_id) return;
+    setReviewSaving(true);
+    setReviewError('');
+    try {
+      await submitProductReview(reviewTarget.product_id, {
+        rating: reviewRating,
+        comment: reviewComment.trim(),
+      });
+      await loadMyReviews();
+      setReviewTarget(null);
+    } catch (err) {
+      setReviewError(err.message || 'Gagal menyimpan ulasan.');
+    } finally {
+      setReviewSaving(false);
+    }
+  };
 
   const fetchOrders = useCallback(async () => {
     try {
@@ -343,27 +447,96 @@ export default function Pesanan() {
                         </div>
                       </div>
 
-                      {/* Daftar Produk */}
-                      <div className="py-4 space-y-2.5 border-b border-neutral-200">
-                        {items.map((item, idx) => (
-                          <div
-                            key={`${order.order_code}-${idx}`}
-                            className="flex items-start justify-between gap-4 text-body-2"
-                          >
-                            <div className="min-w-0">
-                              <p className="font-semibold text-neutral-500 truncate">
-                                {item.product_name}
-                              </p>
-                              <p className="text-body-3 text-neutral-400">
-                                {item.umkm_name} • {item.quantity} × Rp{' '}
-                                {Number(item.price || 0).toLocaleString('id-ID')}
-                              </p>
+                      {/* Progres Pengiriman Real-Time dari Penjual */}
+                      {order.payment_status === 'paid' && (() => {
+                        const currentStep = getFulfillmentStepIndex(
+                          receivedCodes.includes(order.order_code)
+                            ? 'selesai'
+                            : order.fulfillment_status || 'perlu_diproses'
+                        );
+                        return (
+                          <div className="py-3.5 border-b border-neutral-100">
+                            <div className="grid grid-cols-4 gap-2">
+                              {FULFILLMENT_STEPS.map((step, i) => {
+                                const done = i <= currentStep;
+                                return (
+                                  <div key={step.key} className="flex flex-col gap-1.5">
+                                    <div
+                                      className={`h-1.5 w-full rounded-full transition-colors ${
+                                        done ? 'bg-primary-400' : 'bg-neutral-200'
+                                      }`}
+                                    />
+                                    <span
+                                      className={`text-[11px] leading-tight ${
+                                        done
+                                          ? 'font-semibold text-primary-500'
+                                          : 'text-neutral-400'
+                                      }`}
+                                    >
+                                      {step.label}
+                                    </span>
+                                  </div>
+                                );
+                              })}
                             </div>
-                            <p className="font-semibold text-neutral-500 shrink-0">
-                              Rp {Number(item.subtotal || 0).toLocaleString('id-ID')}
-                            </p>
                           </div>
-                        ))}
+                        );
+                      })()}
+
+                      {/* Daftar Produk */}
+                      <div className="py-4 space-y-3 border-b border-neutral-200">
+                        {items.map((item, idx) => {
+                          const existingReview =
+                            item.product_id &&
+                            myReviewsByProduct[Number(item.product_id)];
+                          const isOrderReceived =
+                            order.payment_status === 'paid' &&
+                            (order.fulfillment_status === 'selesai' ||
+                              receivedCodes.includes(order.order_code) ||
+                              Boolean(existingReview));
+
+                          return (
+                            <div
+                              key={`${order.order_code}-${idx}`}
+                              className="flex flex-wrap items-center justify-between gap-3 text-body-2"
+                            >
+                              <div className="min-w-0 flex-1">
+                                {item.product_slug ? (
+                                  <Link
+                                    to={`/produk/${item.product_slug}`}
+                                    className="block font-semibold text-neutral-500 hover:text-primary-500 hover:underline truncate"
+                                  >
+                                    {item.product_name}
+                                  </Link>
+                                ) : (
+                                  <p className="font-semibold text-neutral-500 truncate">
+                                    {item.product_name}
+                                  </p>
+                                )}
+                                <p className="text-body-3 text-neutral-400">
+                                  {item.umkm_name} • {item.quantity} × Rp{' '}
+                                  {Number(item.price || 0).toLocaleString('id-ID')}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-3 shrink-0">
+                                <p className="font-semibold text-neutral-500">
+                                  Rp {Number(item.subtotal || 0).toLocaleString('id-ID')}
+                                </p>
+                                {isOrderReceived && item.product_id && (
+                                  <button
+                                    type="button"
+                                    onClick={() => openReviewModal(item)}
+                                    className="cursor-pointer rounded-lg border border-primary-300 bg-primary-100/20 px-3 py-1 text-[12px] font-semibold text-primary-500 transition hover:bg-primary-400 hover:text-white"
+                                  >
+                                    {existingReview
+                                      ? `Ubah Ulasan (★ ${existingReview.rating})`
+                                      : 'Beri Ulasan'}
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
 
                       {/* Footer Kartu: Total & Aksi */}
@@ -404,9 +577,28 @@ export default function Pesanan() {
                           )}
 
                           {order.payment_status === 'paid' && (
-                            <span className="text-body-3 font-semibold text-tertiary-400">
-                              Dana aman di DesaKita • Pesanan diproses UMKM
-                            </span>
+                            <div className="flex flex-wrap items-center gap-3">
+                              {order.fulfillment_status === 'selesai' ||
+                              receivedCodes.includes(order.order_code) ? (
+                                <span className="text-body-3 font-semibold text-emerald-600">
+                                  Pesanan diterima • Silakan beri ulasan pada produk di atas
+                                </span>
+                              ) : (
+                                <>
+                                  <span className="text-body-3 font-medium text-neutral-400">
+                                    Dana aman di Escrow DesaKita
+                                  </span>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => handleMarkReceived(order.order_code)}
+                                    className="cursor-pointer rounded-lg bg-primary-400 px-4 py-2 text-body-3 font-bold text-white transition hover:bg-primary-500 disabled:opacity-60"
+                                  >
+                                    {isBusy ? 'Menyimpan...' : 'Pesanan Diterima'}
+                                  </button>
+                                </>
+                              )}
+                            </div>
                           )}
 
                           {(order.payment_status === 'failed' ||
@@ -445,6 +637,109 @@ export default function Pesanan() {
           setActiveQrisOrder(null);
         }}
       />
+
+      {/* Modal Tulis / Ubah Ulasan Produk */}
+      {reviewTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
+              <h3 className="text-body-1 font-bold text-primary-500">
+                Ulasan Produk
+              </h3>
+              <button
+                type="button"
+                onClick={() => setReviewTarget(null)}
+                className="cursor-pointer text-lg leading-none text-neutral-400 hover:text-neutral-600"
+              >
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitReview} className="mt-4 space-y-4">
+              <div className="rounded-xl border border-neutral-200 bg-neutral-100/60 px-3.5 py-2.5">
+                <p className="text-body-2 font-bold text-primary-500 truncate">
+                  {reviewTarget.product_name}
+                </p>
+                <p className="text-body-3 text-neutral-400 truncate">
+                  {reviewTarget.umkm_name}
+                </p>
+              </div>
+
+              {reviewError && (
+                <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-body-3 text-red-700">
+                  {reviewError}
+                </p>
+              )}
+
+              <div>
+                <p className="mb-1.5 text-body-3 font-semibold text-neutral-500">
+                  Beri Penilaian
+                </p>
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onMouseEnter={() => setReviewHover(star)}
+                      onMouseLeave={() => setReviewHover(0)}
+                      onClick={() => setReviewRating(star)}
+                      aria-label={`Beri ${star} bintang`}
+                      className="cursor-pointer p-0.5 transition-transform hover:scale-110"
+                    >
+                      <svg
+                        className={`h-7 w-7 ${
+                          star <= (reviewHover || reviewRating)
+                            ? 'text-amber-400'
+                            : 'text-neutral-200'
+                        }`}
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                      >
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.957a1 1 0 0 0 .95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.368 2.448a1 1 0 0 0-.364 1.118l1.287 3.957c.3.921-.755 1.688-1.54 1.118l-3.368-2.448a1 1 0 0 0-1.175 0l-3.368 2.448c-.784.57-1.838-.197-1.539-1.118l1.287-3.957a1 1 0 0 0-.364-1.118L2.063 9.384c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 0 0 .95-.69l1.286-3.957Z" />
+                      </svg>
+                    </button>
+                  ))}
+                  <span className="ml-2 text-body-3 font-semibold text-neutral-400">
+                    {reviewHover || reviewRating}/5
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-body-3 font-semibold text-neutral-500">
+                  Komentar Ulasan
+                </label>
+                <textarea
+                  rows={3}
+                  maxLength={1000}
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  placeholder="Bagaimana kualitas produk, kemasan, dan pengirimannya?"
+                  className="w-full resize-none rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-body-3 text-neutral-500 outline-none focus:border-primary-400"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={reviewSaving}
+                  onClick={() => setReviewTarget(null)}
+                  className="cursor-pointer rounded-xl border border-neutral-200 px-4 py-2 text-body-3 font-semibold text-neutral-500 hover:bg-neutral-100"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={reviewSaving}
+                  className="cursor-pointer rounded-xl bg-primary-400 px-5 py-2 text-body-3 font-bold text-white hover:bg-primary-500 disabled:opacity-50"
+                >
+                  {reviewSaving ? 'Menyimpan...' : 'Kirim Ulasan'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Modal Konfirmasi Pembatalan Pesanan */}
       {cancelTarget && (

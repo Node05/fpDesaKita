@@ -1,5 +1,13 @@
 const express = require('express');
-const { register, login, me, changePassword } = require('../controllers/auth.controller');
+const {
+  register,
+  login,
+  googleAuth,
+  me,
+  updateProfile,
+  changePassword,
+  deleteAccount,
+} = require('../controllers/auth.controller');
 const {
   getAdminChallenge,
   adminLoginStep1,
@@ -13,8 +21,11 @@ const router = express.Router();
 
 router.post('/register', register);
 router.post('/login', login);
+router.post('/google', googleAuth);
 router.get('/me', authenticateToken, me);
+router.put('/profile', authenticateToken, updateProfile);
 router.put('/password', authenticateToken, changePassword);
+router.delete('/account', authenticateToken, deleteAccount);
 
 // Dedicated Admin Portal Auth (2FA + Anti-Brute-Force)
 router.get('/admin/challenge', adminAuthBurstLimiter, getAdminChallenge);

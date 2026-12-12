@@ -19,11 +19,11 @@ import CheckoutQris from './pages/pages_user/CheckoutQris';
 import Pesanan from './pages/pages_user/Pesanan';
 import Chat from './pages/pages_user/Chat';
 import Profil from './pages/pages_user/Profil';
-import Pengaturan from './pages/pages_user/Pengaturan';
 import PengaturanUmum from './pages/pages_user/PengaturanUmum';
 import DashboardUmkmPage from './pages/pages_umkm/Dashboard_umkm';
 import KelolaToko from './pages/pages_umkm/KelolaToko';
 import KelolaProdukUmkm from './pages/pages_umkm/KelolaProduk';
+import PengaturanToko from './pages/pages_umkm/PengaturanToko';
 import DashboardAdmin from './pages/pages_superadmin/Dashboard_admin';
 import AdminLogin from './pages/pages_superadmin/AdminLogin';
 import FloatingChatButton from './components/chat/FloatingChatButton';
@@ -62,11 +62,12 @@ export default function App() {
           <Route path="/chat" element={<Chat />} />
           <Route path="/chat/:conversationId" element={<Chat />} />
           <Route path="/profil" element={<Profil />} />
-          <Route path="/pengaturan" element={<Pengaturan />} />
+          <Route path="/pengaturan" element={<PengaturanUmum />} />
           <Route path="/pengaturanumum" element={<PengaturanUmum />} />
           <Route path="/dashboard_umkm" element={<DashboardUmkmPage />} />
           <Route path="/kelolatoko" element={<KelolaToko />} />
           <Route path="/kelolaproduk" element={<KelolaProdukUmkm />} />
+          <Route path="/pengaturan-toko" element={<PengaturanToko />} />
           <Route path="/buka-toko" element={<BukaToko />} />
         </Route>
 

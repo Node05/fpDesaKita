@@ -198,16 +198,20 @@ function buildExecutiveInsights({
     });
   }
 
-  // 5. Financial / Escrow transparency
-  if (financialIntelligence.breakdown.paid.amount > 0) {
+  // 5. Financial / Escrow transparency (real escrow_payouts)
+  const escrowHeldAmt = Number(financialIntelligence.escrow?.held?.amount || 0);
+  const escrowDisbursedAmt = Number(financialIntelligence.escrow?.disbursed?.amount || 0);
+  if (escrowHeldAmt > 0 || escrowDisbursedAmt > 0) {
     insights.push({
       id: 'escrow-held',
-      severity: 'info',
+      severity: escrowHeldAmt > escrowDisbursedAmt ? 'warning' : 'info',
       category: 'Keuangan & Escrow',
-      title: `Dana escrow tercatat Rp ${financialIntelligence.breakdown.paid.amount.toLocaleString('id-ID')}`,
-      detail: `Berasal dari ${financialIntelligence.breakdown.paid.count} pesanan lunas. Pencairan per-UMKM belum memiliki tabel terpisah di database.`,
+      title: `Escrow ditahan Rp ${Math.round(escrowHeldAmt).toLocaleString('id-ID')} • Tersalurkan Rp ${Math.round(escrowDisbursedAmt).toLocaleString('id-ID')}`,
+      detail: `Dari ${financialIntelligence.breakdown.paid.count} pesanan lunas, sebesar Rp ${Math.round(escrowDisbursedAmt).toLocaleString('id-ID')} telah dicairkan ke UMKM dan Rp ${Math.round(escrowHeldAmt).toLocaleString('id-ID')} masih tersimpan di escrow.`,
       recommendation:
-        'Tambahkan tabel escrow_payouts agar pemisahan dana ditahan vs dana tersalurkan dapat diaudit otomatis.',
+        escrowHeldAmt > 0
+          ? 'Pantau penyelesaian pengiriman pesanan agar dana escrow dapat segera dicairkan ke rekening UMKM.'
+          : 'Seluruh dana escrow pada periode ini telah tersalurkan dengan baik ke mitra UMKM.',
       drilldown: { type: 'orders', status: 'paid', title: 'Transaksi Lunas (Escrow)' },
     });
   }
@@ -243,6 +247,7 @@ async function getExecutiveDashboard(req, res) {
       problematicOrdersRes,
       cancellationReasonsRes,
       timingRes,
+      escrowPayoutsRes,
     ] = await Promise.all([
       // 1. Current & Previous period order KPIs (exclude unpaid pending/verifying from admin records)
       pool.query(
@@ -276,14 +281,29 @@ async function getExecutiveDashboard(req, res) {
         [start, end, prevStart, prevEnd]
       ),
 
-      // 3. Interactions for conversion rate
+      // 3. Interactions for conversion rate (only compare orders after tracking started)
       pool.query(
         `
+        WITH views AS (
+          SELECT
+            COUNT(*) FILTER (WHERE interaction_type IN ('view_profile', 'view_product'))::int AS total_views,
+            COUNT(*)::int AS total_interactions,
+            MIN(created_at) FILTER (WHERE interaction_type IN ('view_profile', 'view_product')) AS first_view_at
+          FROM umkm_interactions
+          WHERE created_at BETWEEN $1 AND $2
+        )
         SELECT
-          COUNT(*) FILTER (WHERE interaction_type IN ('view_profile', 'view_product'))::int AS total_views,
-          COUNT(*)::int AS total_interactions
-        FROM umkm_interactions
-        WHERE created_at BETWEEN $1 AND $2
+          v.total_views,
+          v.total_interactions,
+          v.first_view_at,
+          (
+            SELECT COUNT(*)::int
+            FROM orders o
+            WHERE o.payment_status = 'paid'
+              AND v.first_view_at IS NOT NULL
+              AND o.created_at BETWEEN v.first_view_at AND $2
+          ) AS tracked_paid_orders
+        FROM views v
         `,
         [start, end]
       ),
@@ -621,6 +641,19 @@ async function getExecutiveDashboard(req, res) {
         `,
         [start, end]
       ),
+
+      // 19. Escrow payouts (disbursed to UMKM) in period
+      pool.query(
+        `
+        SELECT
+          COUNT(*) FILTER (WHERE status = 'completed' AND created_at BETWEEN $1 AND $2)::int AS period_count,
+          COALESCE(SUM(amount) FILTER (WHERE status = 'completed' AND created_at BETWEEN $1 AND $2), 0)::float AS period_amount,
+          COUNT(*) FILTER (WHERE status = 'pending')::int AS pending_count,
+          COALESCE(SUM(amount) FILTER (WHERE status = 'pending'), 0)::float AS pending_amount
+        FROM escrow_payouts
+        `,
+        [start, end]
+      ),
     ]);
 
     const om = orderMetricsRes.rows[0];
@@ -628,12 +661,14 @@ async function getExecutiveDashboard(req, res) {
     const inter = interactionsRes.rows[0];
     const aov = om.curr_paid_orders > 0 ? Number((om.curr_gmv / om.curr_paid_orders).toFixed(0)) : 0;
     const prevAov = om.prev_paid_orders > 0 ? Number((om.prev_gmv / om.prev_paid_orders).toFixed(0)) : 0;
+    const trackedOrders = inter.tracked_paid_orders ?? 0;
     const conversionRate =
       inter.total_views > 0
         ? {
             available: true,
-            value: Number(((om.curr_paid_orders / inter.total_views) * 100).toFixed(2)),
+            value: Number(Math.min(100, (trackedOrders / inter.total_views) * 100).toFixed(1)),
             views: inter.total_views,
+            trackedOrders,
           }
         : {
             available: false,
@@ -659,9 +694,9 @@ async function getExecutiveDashboard(req, res) {
       aovGrowthPct: calcGrowthPct(aov, prevAov),
       conversionRate,
       escrowDisbursed: {
-        available: false,
-        amount: null,
-        reason: 'Kolom pencairan escrow belum tersedia di skema tabel orders.',
+        available: true,
+        count: escrowPayoutsRes.rows[0]?.period_count || 0,
+        amount: escrowPayoutsRes.rows[0]?.period_amount || 0,
       },
     };
 
@@ -831,13 +866,14 @@ async function getExecutiveDashboard(req, res) {
         held: {
           available: true,
           count: finMap.paid.count,
-          amount: finMap.paid.amount,
-          note: 'Dana dari pesanan berstatus paid (pencairan per-UMKM belum memiliki tabel terpisah).',
+          amount: Math.max(0, finMap.paid.amount - (escrowPayoutsRes.rows[0]?.period_amount || 0)),
+          note: 'Dana pesanan lunas yang masih ditahan di Rekening Bersama (belum dicairkan ke UMKM).',
         },
         disbursed: {
-          available: false,
-          amount: null,
-          reason: 'Tabel/kolom pencairan escrow ke penjual belum tersedia di database.',
+          available: true,
+          count: escrowPayoutsRes.rows[0]?.period_count || 0,
+          amount: escrowPayoutsRes.rows[0]?.period_amount || 0,
+          note: 'Total pencairan escrow yang telah selesai disalurkan ke rekening UMKM.',
         },
       },
       refund: {
@@ -882,8 +918,8 @@ async function getExecutiveDashboard(req, res) {
       undisbursedEscrow: {
         available: true,
         count: finMap.paid.count,
-        amount: finMap.paid.amount,
-        note: 'Transaksi lunas yang belum ditandai cair karena modul payout belum tersedia.',
+        amount: Math.max(0, finMap.paid.amount - (escrowPayoutsRes.rows[0]?.period_amount || 0)),
+        note: 'Sisa dana transaksi lunas yang belum dicairkan ke mitra UMKM.',
       },
       timingMetrics: {
         avgOrderSettlementMinutes: tm.avg_order_settlement_minutes,
@@ -1094,6 +1130,29 @@ async function getSieDrilldown(req, res) {
         `
       );
       return res.json({ type: 'products', rows: result.rows });
+    }
+
+    if (type === 'interactions') {
+      const result = await pool.query(
+        `
+        SELECT
+          ui.id,
+          ui.interaction_type,
+          ui.created_at,
+          u.name AS umkm_name,
+          u.slug AS umkm_slug,
+          p.name AS product_name,
+          p.slug AS product_slug
+        FROM umkm_interactions ui
+        JOIN umkm u ON u.id = ui.umkm_id
+        LEFT JOIN products p ON p.id = ui.product_id
+        WHERE ui.created_at BETWEEN $1 AND $2
+        ORDER BY ui.created_at DESC
+        LIMIT 50
+        `,
+        [start, end]
+      );
+      return res.json({ type: 'interactions', rows: result.rows });
     }
 
     res.status(400).json({ error: 'Tipe drill-down tidak dikenali.' });

@@ -91,6 +91,7 @@ async function getProducts(req, res) {
         p.description,
         p.price::float AS price,
         p.unit,
+        p.stock,
         p.availability,
         p.is_featured,
         u.name AS umkm_name,
@@ -137,6 +138,7 @@ async function getProductBySlug(req, res) {
         p.description,
         p.price::float AS price,
         p.unit,
+        p.stock,
         p.availability,
         p.is_featured,
         p.created_at,
@@ -183,6 +185,15 @@ async function getProductBySlug(req, res) {
       `,
       [product.id],
     );
+
+    // Catat kunjungan produk untuk metrik Conversion Rate SIE (non-blocking)
+    pool
+      .query(
+        `INSERT INTO umkm_interactions (umkm_id, product_id, interaction_type)
+         VALUES ($1, $2, 'view_product')`,
+        [product.umkm_id, product.id],
+      )
+      .catch(() => {});
 
     res.json({
       ...product,

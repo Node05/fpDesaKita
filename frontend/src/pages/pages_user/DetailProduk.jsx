@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Navbar from "../../components/layout/Navbar";
+import ProductReviews from "../../components/product/ProductReviews";
 import Footer from "../../components/layout/Footer";
 import QuantitySelector from "../../components/ui/QuantitySelector";
 import {
@@ -446,11 +447,25 @@ export default function DetailProduk() {
                     </strong>
                   </span>
                   <span>•</span>
-                  <span className="font-semibold text-tertiary-300">
-                    {product.availability === "available"
-                      ? "Stok Tersedia"
-                      : "Stok Habis"}
-                  </span>
+                  {(() => {
+                    const stockNum = Number(product.stock ?? 0);
+                    const isAvailable = product.availability === "available" && stockNum > 0;
+                    if (!isAvailable) {
+                      return <span className="font-semibold text-red-600">Stok Habis</span>;
+                    }
+                    if (stockNum <= 10) {
+                      return (
+                        <span className="font-semibold text-amber-600">
+                          Stok Menipis (sisa {stockNum})
+                        </span>
+                      );
+                    }
+                    return (
+                      <span className="font-semibold text-tertiary-300">
+                        Stok Tersedia ({stockNum})
+                      </span>
+                    );
+                  })()}
                 </div>
 
                 {/* Harga */}
@@ -464,74 +479,91 @@ export default function DetailProduk() {
                 </div>
 
                 {/* Jumlah */}
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <p className="text-body-2 font-bold text-neutral-500">
-                      Jumlah Pembelian
-                    </p>
-                    <p className="text-body-3 text-neutral-400">
-                      Minimal 1 {product.unit || "pcs"}
-                    </p>
-                  </div>
+                {(() => {
+                  const maxStock = Math.max(0, Number(product.stock ?? 0));
+                  const isOutOfStock = product.availability !== "available" || maxStock <= 0;
+                  return (
+                    <>
+                      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                          <p className="text-body-2 font-bold text-neutral-500">
+                            Jumlah Pembelian
+                          </p>
+                          <p className="text-body-3 text-neutral-400">
+                            {isOutOfStock
+                              ? "Stok produk sedang habis"
+                              : `Stok tersisa ${maxStock} ${product.unit || "pcs"}`}
+                          </p>
+                        </div>
 
-                  <div className="flex items-center gap-6">
-                    <QuantitySelector
-                      quantity={quantity}
-                      onDecrease={() =>
-                        setQuantity((prev) => Math.max(1, prev - 1))
-                      }
-                      onIncrease={() => setQuantity((prev) => prev + 1)}
-                    />
+                        <div className="flex items-center gap-6">
+                          <QuantitySelector
+                            quantity={quantity}
+                            max={maxStock > 0 ? maxStock : 1}
+                            onDecrease={() =>
+                              setQuantity((prev) => Math.max(1, prev - 1))
+                            }
+                            onIncrease={() =>
+                              setQuantity((prev) =>
+                                maxStock > 0 ? Math.min(maxStock, prev + 1) : prev + 1
+                              )
+                            }
+                          />
 
-                    <div className="text-right min-w-[120px]">
-                      <p className="text-body-3 text-neutral-400">Subtotal</p>
-                      <p className="text-body-1 font-extrabold text-neutral-500">
-                        Rp{" "}
-                        {(Number(product.price || 0) * quantity).toLocaleString(
-                          "id-ID",
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                </div>
+                          <div className="text-right min-w-[120px]">
+                            <p className="text-body-3 text-neutral-400">Subtotal</p>
+                            <p className="text-body-1 font-extrabold text-neutral-500">
+                              Rp{" "}
+                              {(Number(product.price || 0) * quantity).toLocaleString(
+                                "id-ID",
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
 
-                {notice && (
-                  <div className="mt-4 text-body-3 font-semibold text-tertiary-400 bg-tertiary-100/35 border border-tertiary-200 rounded-lg px-3.5 py-2.5">
-                    {notice}
-                  </div>
-                )}
+                      {notice && (
+                        <div className="mt-4 text-body-3 font-semibold text-tertiary-400 bg-tertiary-100/35 border border-tertiary-200 rounded-lg px-3.5 py-2.5">
+                          {notice}
+                        </div>
+                      )}
 
-                {/* Tombol Aksi */}
-                <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={handleAddToCart}
-                    className="h-11 px-5 rounded-lg border border-primary-400 text-primary-400 hover:bg-neutral-100 font-primary font-bold text-body-2 inline-flex items-center justify-center gap-2 transition cursor-pointer"
-                  >
-                    <svg
-                      className="w-4 h-4"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"
-                      />
-                    </svg>
-                    <span>+ Keranjang</span>
-                  </button>
+                      {/* Tombol Aksi */}
+                      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button
+                          type="button"
+                          disabled={isOutOfStock}
+                          onClick={handleAddToCart}
+                          className="h-11 px-5 rounded-lg border border-primary-400 text-primary-400 hover:bg-neutral-100 disabled:opacity-50 disabled:cursor-not-allowed font-primary font-bold text-body-2 inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                        >
+                          <svg
+                            className="w-4 h-4"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"
+                            />
+                          </svg>
+                          <span>{isOutOfStock ? "Stok Habis" : "+ Keranjang"}</span>
+                        </button>
 
-                  <button
-                    type="button"
-                    onClick={handleBuyNow}
-                    className="h-11 px-5 rounded-lg bg-primary-400 hover:bg-primary-500 text-white font-primary font-bold text-body-2 inline-flex items-center justify-center gap-2 transition cursor-pointer"
-                  >
-                    <span>Beli Sekarang</span>
-                  </button>
-                </div>
+                        <button
+                          type="button"
+                          disabled={isOutOfStock}
+                          onClick={handleBuyNow}
+                          className="h-11 px-5 rounded-lg bg-primary-400 hover:bg-primary-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-primary font-bold text-body-2 inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                        >
+                          <span>{isOutOfStock ? "Tidak Tersedia" : "Beli Sekarang"}</span>
+                        </button>
+                      </div>
+                    </>
+                  );
+                })()}
 
                 {/* Tombol Chat Penjual (Real-Time DesaKita Chat) */}
                 <button
@@ -647,6 +679,9 @@ export default function DetailProduk() {
                 )}
               </section>
             )}
+
+            {/* Ulasan & Rating Produk */}
+            <ProductReviews productId={product.id} />
 
             {/* Kamu Mungkin Juga Suka */}
             {(loadingRelated || relatedProducts.length > 0) && (

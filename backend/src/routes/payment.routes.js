@@ -9,6 +9,7 @@ const {
   getOrderStatus,
   listOrders,
   cancelOrder,
+  confirmOrderReceived,
 } = require('../controllers/payment.controller');
 
 const router = express.Router();
@@ -23,6 +24,7 @@ router.post('/checkout', authorizeRoles(...ALL_ROLES), createCheckout);
 router.get('/orders', authorizeRoles(...ALL_ROLES), listOrders);
 router.post('/orders/:orderCode/confirm', authorizeRoles(...ALL_ROLES), confirmPayment);
 router.post('/orders/:orderCode/cancel', authorizeRoles(...ALL_ROLES), cancelOrder);
+router.patch('/orders/:orderCode/receive', authorizeRoles(...ALL_ROLES), confirmOrderReceived);
 router.get('/status/:orderCode', authorizeRoles(...ALL_ROLES), getOrderStatus);
 
 // Khusus Admin: verifikasi manual pembayaran QRIS menjadi Lunas (paid)

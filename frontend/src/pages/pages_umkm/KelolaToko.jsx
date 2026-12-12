@@ -1,534 +1,315 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import SidebarUmkm from '../../components/layout/SidebarUmkm';
-
-const Icons = {
-  Store: ({ className = 'h-4 w-4' }) => (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-      <polyline points="9 22 9 12 15 12 15 22" />
-    </svg>
-  ),
-  MapPin: ({ className = 'h-3.5 w-3.5' }) => (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-      <circle cx="12" cy="10" r="3" />
-    </svg>
-  ),
-  Clock: ({ className = 'h-4 w-4' }) => (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="10" />
-      <polyline points="12 6 12 12 16 14" />
-    </svg>
-  ),
-  Bank: ({ className = 'h-4 w-4' }) => (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="3" y1="21" x2="21" y2="21" />
-      <line x1="3" y1="10" x2="21" y2="10" />
-      <polyline points="5 6 12 3 19 6" />
-      <line x1="4" y1="10" x2="4" y2="21" />
-      <line x1="10" y1="10" x2="10" y2="21" />
-      <line x1="14" y1="10" x2="14" y2="21" />
-      <line x1="20" y1="10" x2="20" y2="21" />
-    </svg>
-  ),
-  Plus: ({ className = 'h-3.5 w-3.5' }) => (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="12" y1="5" x2="12" y2="19" />
-      <line x1="5" y1="12" x2="19" y2="12" />
-    </svg>
-  ),
-  Save: ({ className = 'h-4 w-4' }) => (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-      <polyline points="17 21 17 13 7 13 7 21" />
-      <polyline points="7 3 7 8 15 8" />
-    </svg>
-  ),
-};
-
-const INITIAL_STORE = {
-  storeName: 'Nasi Gurih Dua Putra',
-  tagline: 'Nasi gurih terenak!',
-  category: 'Makanan/Minuman',
-  whatsapp: '813-8921-9980',
-  owner: 'Bapak Hafid (CEO Hafid Trans)',
-  address: 'Jalan Kota Tulungagung',
-  coords: 'Lat: -6.6572, Long: 106.8491',
-  description:
-    'Kami adalah gabungan 18 petani swadaya di lereng bukit Sukamaju yang menanam aneka palawija dan kopi robusta tanpa pestisida kimia sintetis. Didukung langsung oleh BUMDes Sukamaju sejak 2021 untuk memutus rantai tengkulak dan menghadirkan kesegaran langsung ke dapur Anda.',
-  isOpen: true,
-};
-
-const SCHEDULE_ROWS = [
-  { day: 'Senin - Jumat', hours: '07.00 - 17.00 WIB', closed: false },
-  { day: 'Sabtu', hours: '07.00 - 15.00 WIB', closed: false },
-  { day: 'Minggu / Libur Desa', hours: 'Tutup (Panen)', closed: true },
-];
-
-const BANK_ACCOUNTS = [
-  {
-    id: 'bank-1',
-    tag: 'Utama',
-    bankName: 'Bank BJB / BPD Jabar',
-    accountNumber: '3829-0192-8821',
-    holderName: 'a.n BUMDES SUKAMAJU Q-TANI',
-  },
-  {
-    id: 'bank-2',
-    tag: 'Cadangan',
-    bankName: 'Bank BNI Cabang Bogor',
-    accountNumber: '0821-4491-002',
-    holderName: 'a.n MULYONO KELOMPOK TANI',
-  },
-];
+import { getSellerDashboard, updateMyUmkmStore, uploadImageFile } from '../../services/api';
 
 export default function KelolaToko() {
-  const [form, setForm] = useState(INITIAL_STORE);
-  const [statusMessage, setStatusMessage] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [noStore, setNoStore] = useState(false);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [toast, setToast] = useState('');
 
-  const handleChange = (key, value) => {
-    setStatusMessage('');
-    setForm((prev) => ({ ...prev, [key]: value }));
+  const [form, setForm] = useState({
+    name: '',
+    description: '',
+    address: '',
+    village: '',
+    district: '',
+    whatsapp: '',
+    logo_path: '',
+    is_open: true,
+    pickup_schedule: '15:30 WIB',
+    bank_name: '',
+    bank_account_number: '',
+    bank_account_holder: '',
+  });
+  const [storeSlug, setStoreSlug] = useState('');
+
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 3200);
   };
 
-  const handleSave = (e) => {
+  const loadStore = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    setNoStore(false);
+    try {
+      const res = await getSellerDashboard('7d');
+      const s = res.store;
+      if (!s) {
+        setNoStore(true);
+        return;
+      }
+      setStoreSlug(s.slug || '');
+      setForm({
+        name: s.name || '',
+        description: s.description || '',
+        address: s.address || '',
+        village: s.village || '',
+        district: s.district || '',
+        whatsapp: s.whatsapp || '',
+        logo_path: s.logo_path || '',
+        is_open: s.is_open !== false,
+        pickup_schedule: s.pickup_schedule || '15:30 WIB',
+        bank_name: s.bank_name || '',
+        bank_account_number: s.bank_account_number || '',
+        bank_account_holder: s.bank_account_holder || '',
+      });
+    } catch (err) {
+      if (err.status === 404 || String(err.message || '').toLowerCase().includes('belum terdaftar')) {
+        setNoStore(true);
+      } else {
+        setError(err.message || 'Gagal memuat profil toko.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadStore();
+  }, [loadStore]);
+
+  const handleUploadLogo = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('Ukuran logo maksimal 5MB.');
+      return;
+    }
+    setUploadingLogo(true);
+    try {
+      const res = await uploadImageFile(file, 'stores');
+      setForm((f) => ({ ...f, logo_path: res.url }));
+      showToast('Logo toko berhasil diunggah! Klik Simpan Perubahan.');
+    } catch (err) {
+      showToast(err.message || 'Gagal mengunggah logo toko.');
+    } finally {
+      setUploadingLogo(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setStatusMessage('Perubahan identitas toko berhasil disimpan.');
-  };
+    if (!form.name.trim()) {
+      showToast('Nama toko wajib diisi.');
+      return;
+    }
 
-  const handleReset = () => {
-    setForm(INITIAL_STORE);
-    setStatusMessage('Perubahan dibatalkan.');
+    setSaving(true);
+    try {
+      await updateMyUmkmStore({
+        name: form.name.trim(),
+        description: form.description.trim(),
+        address: form.address.trim(),
+        village: form.village.trim(),
+        district: form.district.trim(),
+        whatsapp: form.whatsapp.trim(),
+        logo_path: form.logo_path.trim(),
+        is_open: form.is_open,
+        pickup_schedule: form.pickup_schedule.trim(),
+        bank_name: form.bank_name.trim(),
+        bank_account_number: form.bank_account_number.trim(),
+        bank_account_holder: form.bank_account_holder.trim(),
+      });
+      showToast('Profil toko berhasil disimpan ke database.');
+    } catch (err) {
+      showToast(err.message || 'Gagal menyimpan perubahan toko.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-white font-primary text-neutral-500">
+    <div className="min-h-screen bg-[#F8FAFC] font-primary text-slate-700">
       <Navbar />
 
-      <div className="mx-auto flex max-w-[1360px] flex-col gap-7 px-4 py-7 sm:px-6 lg:flex-row lg:items-start lg:gap-8 lg:px-8">
-        <div className="w-full shrink-0 lg:w-[250px]">
-          <SidebarUmkm activeId="kelola-toko" />
+      {toast && (
+        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-[#082567] px-4 py-2.5 text-[13px] font-medium text-white shadow-lg">
+          {toast}
         </div>
+      )}
 
-        {/* AREA KONTEN UTAMA */}
-        <form onSubmit={handleSave} className="min-w-0 flex-1">
-          <div className="flex flex-col gap-6">
-            {/* HEADER HALAMAN */}
-            <header className="flex flex-col justify-between gap-3 rounded-2xl border border-neutral-200 bg-white p-6 sm:flex-row sm:items-center">
-              <div>
-                <h1 className="text-[28px] font-bold tracking-tight text-primary-500 sm:text-[32px]">
-                  Kelola Profil &amp; Identitas Toko
-                </h1>
-                <p className="mt-1 text-body-2 text-neutral-400">
-                  Atur nama toko, deskripsi usaha warga, alamat penjemputan hasil tani, dan jam operasional toko Anda di DesaKita.
-                </p>
-              </div>
+      <div className="mx-auto flex max-w-[1380px] flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:items-start lg:gap-7 lg:px-8">
+        <SidebarUmkm activeId="kelola-toko" />
 
-              <span className="inline-flex w-fit items-center gap-2 rounded-full bg-tertiary-100/35 px-3.5 py-1.5 text-body-3 font-semibold text-tertiary-400">
-                <span className="h-2 w-2 rounded-full bg-tertiary-300" />
-                {form.isOpen ? 'Toko Buka' : 'Toko Tutup'}
-              </span>
-            </header>
-
-            {/* GRID 2 KOLOM */}
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-              {/* KOLOM KIRI (8 KOLOM) */}
-              <div className="flex flex-col gap-6 lg:col-span-8">
-                {/* 1. IDENTITAS & NAMA TOKO UMKM */}
-                <section className="rounded-2xl border border-neutral-200 bg-white p-6">
-                  <div className="mb-5 flex items-center justify-between gap-2 border-b border-neutral-200 pb-4">
-                    <h2 className="text-body-1 font-bold text-primary-500">
-                      1. Identitas &amp; Nama Toko UMKM
-                    </h2>
-                    <span className="rounded-full bg-tertiary-100/35 px-3 py-0.5 text-body-3 font-semibold text-tertiary-400">
-                      Sesuai KTP Warga
-                    </span>
-                  </div>
-
-                  {/* BANNER & LOGO */}
-                  <div className="mb-5">
-                    <p className="mb-2 text-body-3 font-semibold text-neutral-500">
-                      Visual Toko (Banner &amp; Logo UMKM)
-                    </p>
-
-                    <div className="overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100">
-                      <img
-                        src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=80"
-                        alt="Banner Toko UMKM"
-                        className="h-44 w-full object-cover"
-                      />
-                    </div>
-
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200/80 bg-neutral-100/60 p-3.5">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-white text-primary-500">
-                          <Icons.Store className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <p className="text-body-2 font-semibold text-primary-500">
-                            Logo / Lambang Usaha
-                          </p>
-                          <p className="text-body-3 text-neutral-400">
-                            Format PNG atau JPG maks 3MB (disarankan 500 × 500 px)
-                          </p>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        className="rounded-lg border border-neutral-200 bg-white px-3.5 py-1.5 text-body-3 font-semibold text-primary-500 transition-colors hover:bg-neutral-100 cursor-pointer"
-                      >
-                        Ubah Foto
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* FORM IDENTITAS */}
-                  <div className="flex flex-col gap-4">
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-body-3 font-semibold text-neutral-500">
-                        Nama Toko UMKM *
-                      </label>
-                      <input
-                        type="text"
-                        maxLength={50}
-                        value={form.storeName}
-                        onChange={(e) =>
-                          handleChange('storeName', e.target.value)
-                        }
-                        className="w-full rounded-lg border border-neutral-200 bg-white px-3.5 py-2.5 text-body-2 text-neutral-500 outline-none focus:border-primary-300"
-                      />
-                      <p className="text-body-3 text-neutral-400">
-                        Gunakan nama yang mudah dikenali warga dan pembeli luar desa (maksimal 50 karakter).
-                      </p>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-body-3 font-semibold text-neutral-500">
-                          Slogan / Tagline Toko
-                        </label>
-                        <input
-                          type="text"
-                          value={form.tagline}
-                          onChange={(e) =>
-                            handleChange('tagline', e.target.value)
-                          }
-                          className="w-full rounded-lg border border-neutral-200 bg-white px-3.5 py-2.5 text-body-2 text-neutral-500 outline-none focus:border-primary-300"
-                        />
-                      </div>
-
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-body-3 font-semibold text-neutral-500">
-                          Kategori Usaha
-                        </label>
-                        <select
-                          value={form.category}
-                          onChange={(e) =>
-                            handleChange('category', e.target.value)
-                          }
-                          className="w-full rounded-lg border border-neutral-200 bg-white px-3.5 py-2.5 text-body-2 text-neutral-500 outline-none focus:border-primary-300"
-                        >
-                          <option value="Makanan/Minuman">
-                            Makanan/Minuman
-                          </option>
-                          <option value="Hasil Tani & Panen">
-                            Hasil Tani &amp; Panen
-                          </option>
-                          <option value="Kerajinan Desa">
-                            Kerajinan Desa
-                          </option>
-                        </select>
-                      </div>
-                    </div>
-                  </div>
-                </section>
-
-                {/* 2. KONTAK & PENJEMPUTAN LOGISTIK DESA */}
-                <section className="rounded-2xl border border-neutral-200 bg-white p-6">
-                  <div className="mb-5 border-b border-neutral-200 pb-4">
-                    <h2 className="text-body-1 font-bold text-primary-500">
-                      2. Kontak &amp; Penjemputan Logistik Desa
-                    </h2>
-                  </div>
-
-                  <div className="flex flex-col gap-4">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-body-3 font-semibold text-neutral-500">
-                          Nomor WhatsApp Pengelola *
-                        </label>
-                        <div className="flex overflow-hidden rounded-lg border border-neutral-200 bg-white focus-within:border-primary-300">
-                          <span className="flex items-center border-r border-neutral-200 bg-neutral-100 px-3 text-body-3 font-bold text-neutral-400">
-                            +62
-                          </span>
-                          <input
-                            type="text"
-                            value={form.whatsapp}
-                            onChange={(e) =>
-                              handleChange('whatsapp', e.target.value)
-                            }
-                            className="w-full bg-transparent px-3 py-2.5 text-body-2 text-neutral-500 outline-none"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-body-3 font-semibold text-neutral-500">
-                          Nama Pemilik
-                        </label>
-                        <input
-                          type="text"
-                          value={form.owner}
-                          onChange={(e) => handleChange('owner', e.target.value)}
-                          className="w-full rounded-lg border border-neutral-200 bg-white px-3.5 py-2.5 text-body-2 text-neutral-500 outline-none focus:border-primary-300"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-body-3 font-semibold text-neutral-500">
-                        Alamat Lengkap Toko
-                      </label>
-                      <input
-                        type="text"
-                        value={form.address}
-                        onChange={(e) => handleChange('address', e.target.value)}
-                        className="w-full rounded-lg border border-neutral-200 bg-white px-3.5 py-2.5 text-body-2 text-neutral-500 outline-none focus:border-primary-300"
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-body-3 font-semibold text-neutral-500">
-                          Titik Pin GPS
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setStatusMessage('Titik koordinat GPS diperbarui.')
-                          }
-                          className="inline-flex items-center gap-1 text-body-3 font-semibold text-primary-400 hover:text-primary-500 cursor-pointer"
-                        >
-                          <Icons.MapPin className="h-3.5 w-3.5" />
-                          <span>Perbarui Titik</span>
-                        </button>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200/80 bg-neutral-100/70 px-4 py-3 text-body-3">
-                        <span className="font-medium text-neutral-500">
-                          {form.address}
-                        </span>
-                        <span className="font-semibold text-primary-500">
-                          {form.coords}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </section>
-
-                {/* 3. DESKRIPSI TOKO */}
-                <section className="rounded-2xl border border-neutral-200 bg-white p-6">
-                  <div className="mb-4 border-b border-neutral-200 pb-3">
-                    <h2 className="text-body-1 font-bold text-primary-500">
-                      3. Deskripsi Toko
-                    </h2>
-                  </div>
-
-                  <p className="mb-2.5 text-body-3 text-neutral-400">
-                    Ceritakan sejarah usaha, cara produksi, atau keunggulan produk agar pembeli lebih yakin.
-                  </p>
-
-                  <textarea
-                    rows={4}
-                    value={form.description}
-                    onChange={(e) =>
-                      handleChange('description', e.target.value)
-                    }
-                    className="w-full rounded-xl border border-neutral-200 bg-white p-3.5 text-body-2 leading-relaxed text-neutral-500 outline-none focus:border-primary-300"
-                  />
-                </section>
-              </div>
-
-              {/* KOLOM KANAN (4 KOLOM) */}
-              <div className="flex flex-col gap-6 lg:col-span-4">
-                {/* OPERASIONAL TOKO */}
-                <section className="rounded-2xl border border-neutral-200 bg-white p-5">
-                  <div className="mb-4 flex items-center justify-between border-b border-neutral-200 pb-3">
-                    <h2 className="text-body-1 font-bold text-primary-500">
-                      Operasional Toko
-                    </h2>
-                    <Icons.Clock className="h-4 w-4 text-neutral-400" />
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200/80 bg-neutral-100/60 p-3.5">
-                    <div>
-                      <p className="text-body-2 font-semibold text-primary-500">
-                        Status Toko Saat Ini
-                      </p>
-                      <p className="text-body-3 font-semibold text-tertiary-400">
-                        {form.isOpen ? 'Toko Sedang Buka' : 'Toko Tutup'}
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={form.isOpen}
-                      onClick={() => handleChange('isOpen', !form.isOpen)}
-                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                        form.isOpen ? 'bg-primary-400' : 'bg-neutral-200'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                          form.isOpen ? 'translate-x-6' : 'translate-x-1'
-                        }`}
-                      />
-                    </button>
-                  </div>
-
-                  <div className="mt-4 divide-y divide-neutral-200 text-body-3">
-                    {SCHEDULE_ROWS.map((row) => (
-                      <div
-                        key={row.day}
-                        className="flex items-center justify-between py-2.5"
-                      >
-                        <span className="text-neutral-400">{row.day}</span>
-                        <span
-                          className={`font-semibold ${
-                            row.closed
-                              ? 'text-primary-400'
-                              : 'text-primary-500'
-                          }`}
-                        >
-                          {row.hours}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    className="mt-3 w-full rounded-lg border border-neutral-200 bg-white py-2 text-body-3 font-semibold text-primary-500 transition-colors hover:bg-neutral-100 cursor-pointer"
-                  >
-                    Atur Hari Libur &amp; Jam Khusus
-                  </button>
-                </section>
-
-                {/* PENCAIRAN HASIL */}
-                <section className="rounded-2xl border border-neutral-200 bg-white p-5">
-                  <div className="mb-3 flex items-center justify-between border-b border-neutral-200 pb-3">
-                    <h2 className="text-body-1 font-bold text-primary-500">
-                      Pencairan Hasil
-                    </h2>
-                    <Icons.Bank className="h-4 w-4 text-neutral-400" />
-                  </div>
-
-                  <p className="mb-3.5 text-body-3 leading-relaxed text-neutral-400">
-                    Hasil penjualan escrow ditransfer otomatis setiap hari Kamis ke rekening terdaftar.
-                  </p>
-
-                  <div className="flex flex-col gap-3">
-                    {BANK_ACCOUNTS.map((acc) => (
-                      <div
-                        key={acc.id}
-                        className="rounded-xl border border-neutral-200/80 bg-neutral-100/60 p-3.5"
-                      >
-                        <span className="rounded-full bg-primary-100/45 px-2.5 py-0.5 text-[11px] font-semibold text-primary-500">
-                          {acc.tag}
-                        </span>
-                        <p className="mt-2 text-body-3 font-semibold text-primary-500">
-                          {acc.bankName}
-                        </p>
-                        <p className="mt-0.5 text-body-2 font-bold text-neutral-500">
-                          {acc.accountNumber}
-                        </p>
-                        <p className="mt-0.5 text-[11px] text-neutral-400">
-                          {acc.holderName}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    className="mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-neutral-200 bg-white py-2 text-body-3 font-semibold text-primary-500 transition-colors hover:bg-neutral-100 cursor-pointer"
-                  >
-                    <Icons.Plus className="h-3.5 w-3.5" />
-                    <span>Tambah Rekening Bank</span>
-                  </button>
-                </section>
-
-                {/* KREDIBILITAS TOKO */}
-                <section className="rounded-2xl border border-neutral-200 bg-white p-5">
-                  <h2 className="mb-3 border-b border-neutral-200 pb-3 text-body-1 font-bold text-primary-500">
-                    Kredibilitas Toko
-                  </h2>
-
-                  <div className="flex items-baseline justify-between border-b border-neutral-200 pb-3">
-                    <div>
-                      <span className="text-[28px] font-bold text-primary-500">
-                        4.9
-                      </span>
-                      <span className="ml-1 text-body-3 text-neutral-400">
-                        /5.0
-                      </span>
-                    </div>
-                    <span className="text-body-3 text-neutral-400">
-                      Dari 342 ulasan
-                    </span>
-                  </div>
-
-                  <div className="mt-3 flex flex-col gap-2 text-body-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-neutral-400">
-                        Ketepatan Panen &amp; Kemas
-                      </span>
-                      <span className="font-semibold text-primary-500">
-                        98%
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-neutral-400">
-                        Respon Pesan Masuk
-                      </span>
-                      <span className="font-semibold text-tertiary-400">
-                        95% (&lt; 15 menit)
-                      </span>
-                    </div>
-                  </div>
-                </section>
-              </div>
-            </div>
-
-            {/* BAR SIMPAN PERUBAHAN */}
-            <footer className="flex flex-col justify-between gap-3 rounded-2xl border border-neutral-200 bg-white px-6 py-4 sm:flex-row sm:items-center">
-              <p className="text-body-3 text-neutral-400">
-                {statusMessage ||
-                  'Pastikan data toko sudah sesuai sebelum disimpan.'}
+        <main className="min-w-0 flex-1 space-y-6">
+          {loading ? (
+            <div className="h-96 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+          ) : noStore ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
+              <h1 className="text-[20px] font-bold text-[#082567]">Toko Belum Terdaftar</h1>
+              <p className="mt-2 text-[14px] text-slate-500">
+                Daftarkan toko UMKM Anda terlebih dahulu untuk mengelola profil toko.
               </p>
+              <Link
+                to="/buka-toko"
+                className="mt-5 inline-flex rounded-xl bg-[#082567] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#0D358C]"
+              >
+                Buka Toko Sekarang
+              </Link>
+            </div>
+          ) : error ? (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-[14px] text-red-700">
+              {error}
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} noValidate className="space-y-6">
+              <header className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 sm:flex-row sm:items-center sm:px-6">
+                <div>
+                  <h1 className="text-[20px] font-bold text-[#082567]">Kelola Toko</h1>
+                  <p className="mt-0.5 text-[13px] text-slate-500">
+                    Perbarui logo, identitas publik, kontak WhatsApp, dan alamat etalase toko Anda.
+                  </p>
+                </div>
 
-              <div className="flex items-center gap-2.5 self-end sm:self-auto">
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-body-2 font-semibold text-neutral-500 transition-colors hover:bg-neutral-100 cursor-pointer"
+                <div className="flex items-center gap-2.5">
+                  {storeSlug && (
+                    <Link
+                      to={`/toko/${storeSlug}`}
+                      className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-[13px] font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      Lihat Etalase
+                    </Link>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="rounded-xl bg-[#082567] px-5 py-2 text-[13px] font-semibold text-white hover:bg-[#0D358C] disabled:opacity-60 cursor-pointer"
+                  >
+                    {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
+                  </button>
+                </div>
+              </header>
+
+              {/* Informasi Utama */}
+              <section className="rounded-2xl border border-slate-200/80 bg-white p-6">
+                <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3.5">
+                  <h2 className="text-[15px] font-bold text-[#082567]">Identitas &amp; Alamat Toko</h2>
+                  <label className="inline-flex items-center gap-2 text-[13px] font-medium text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.is_open}
+                      onChange={(e) => setForm((f) => ({ ...f, is_open: e.target.checked }))}
+                      className="h-4 w-4 rounded border-slate-300 text-[#082567]"
+                    />
+                    <span>Toko sedang buka</span>
+                  </label>
+                </div>
+
+                <div className="mb-5 flex items-center gap-4">
+                  {form.logo_path ? (
+                    <img
+                      src={form.logo_path}
+                      alt="Logo toko"
+                      className="h-16 w-16 shrink-0 rounded-2xl border border-slate-200 object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 text-[12px] font-semibold text-slate-400">
+                      Logo
+                    </div>
+                  )}
+                  <div>
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-[12px] font-semibold text-[#082567] transition-colors hover:bg-slate-100">
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleUploadLogo}
+                        disabled={uploadingLogo}
+                        className="hidden"
+                      />
+                      <span>{uploadingLogo ? 'Mengunggah...' : 'Upload Logo Toko'}</span>
+                    </label>
+                    <p className="mt-1 text-[11px] text-slate-400">
+                      Disimpan permanen via Cloudinary (JPG/PNG/WebP, maks. 5MB)
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-[12px] font-semibold text-slate-600">Nama Toko</label>
+                    <input
+                      type="text"
+                      value={form.name}
+                      onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-[13px] focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-semibold text-slate-600">WhatsApp Toko</label>
+                    <input
+                      type="text"
+                      value={form.whatsapp}
+                      onChange={(e) => setForm((f) => ({ ...f, whatsapp: e.target.value }))}
+                      placeholder="0812..."
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-[13px] focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-semibold text-slate-600">Desa / Kelurahan</label>
+                    <input
+                      type="text"
+                      value={form.village}
+                      onChange={(e) => setForm((f) => ({ ...f, village: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-[13px] focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-semibold text-slate-600">Kecamatan</label>
+                    <input
+                      type="text"
+                      value={form.district}
+                      onChange={(e) => setForm((f) => ({ ...f, district: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-[13px] focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[12px] font-semibold text-slate-600">Alamat Lengkap</label>
+                    <input
+                      type="text"
+                      value={form.address}
+                      onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-[13px] focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[12px] font-semibold text-slate-600">Deskripsi Toko</label>
+                    <textarea
+                      rows={3}
+                      value={form.description}
+                      onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-[13px] focus:border-[#2563EB] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </section>
+
+              {/* Tautan cepat ke Pengaturan Toko */}
+              <section className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-5 sm:flex-row sm:items-center sm:px-6">
+                <div>
+                  <p className="text-[14px] font-semibold text-slate-800">
+                    Operasional, Jadwal Pick-up &amp; Rekening Pencairan
+                  </p>
+                  <p className="mt-0.5 text-[12px] text-slate-500">
+                    Atur status buka/tutup toko, jam jemput kurir BUMDes, dan rekening bank escrow di menu Pengaturan Toko.
+                  </p>
+                </div>
+                <Link
+                  to="/pengaturan-toko"
+                  className="w-fit shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-[13px] font-semibold text-[#082567] transition-colors hover:bg-slate-100"
                 >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-2 rounded-lg bg-primary-400 px-4 py-2 text-body-2 font-semibold text-white transition-colors hover:bg-primary-500 cursor-pointer"
-                >
-                  <Icons.Save className="h-4 w-4" />
-                  <span>Simpan Perubahan Toko</span>
-                </button>
-              </div>
-            </footer>
-          </div>
-        </form>
+                  Buka Pengaturan Toko →
+                </Link>
+              </section>
+            </form>
+          )}
+        </main>
       </div>
     </div>
   );

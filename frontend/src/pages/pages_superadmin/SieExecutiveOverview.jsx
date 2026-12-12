@@ -138,6 +138,16 @@ export default function SieExecutiveOverview({
       accent: 'bg-amber-500',
       drilldown: { type: 'umkm', status: 'active', title: 'Daftar Mitra UMKM Aktif' },
     },
+    {
+      label: 'Conversion Rate',
+      value: ov.conversionRate?.available ? `${ov.conversionRate.value}%` : '-',
+      sub: ov.conversionRate?.available
+        ? `${ov.conversionRate.views} kunjungan`
+        : 'Belum ada kunjungan',
+      growth: null,
+      accent: 'bg-cyan-500',
+      drilldown: { type: 'interactions', title: 'Rincian Kunjungan & Konversi' },
+    },
   ];
 
   const gmvTrendData = bp?.gmvAndOrderTrend || [];
@@ -196,8 +206,8 @@ export default function SieExecutiveOverview({
 
   return (
     <div className="space-y-5">
-      {/* 1. TOP 4 KPI CARDS (Clean White + Subtle Color Accent) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* 1. TOP 5 KPI CARDS (Clean White + Subtle Color Accent) */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {kpiCards.map((card) => (
           <button
             key={card.label}

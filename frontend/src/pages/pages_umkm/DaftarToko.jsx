@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../components/layout/AuthLayout';
 import Input from '../../components/ui/Input';
+import { createMyUmkm, getMyUmkm, saveAuthSession } from '../../services/api';
 
 export default function BukaToko() {
   const navigate = useNavigate();
@@ -14,6 +15,20 @@ export default function BukaToko() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+
+  useEffect(() => {
+    let active = true;
+    getMyUmkm()
+      .then((res) => {
+        if (active && res?.hasStore) {
+          navigate('/dashboard_umkm', { replace: true });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -61,14 +76,21 @@ export default function BukaToko() {
 
     try {
       setLoading(true);
+      const res = await createMyUmkm({
+        name: trimmedNamaToko,
+        category: trimmedKategori,
+        whatsapp: trimmedWhatsapp,
+        address: trimmedAlamat,
+      });
 
-      // TODO: Ganti bagian ini dengan pemanggilan API buka toko saat backend siap
-      // Contoh: await createStore({ name: trimmedNamaToko, category: trimmedKategori, whatsapp: trimmedWhatsapp, address: trimmedAlamat });
-      await new Promise((resolve) => setTimeout(resolve, 600));
+      if (res?.user) {
+        saveAuthSession({ user: res.user, token: res.token });
+      }
 
-      navigate('/toko', {
+      navigate('/dashboard_umkm', {
+        replace: true,
         state: {
-          successMessage: 'Toko UMKM berhasil didaftarkan!',
+          successMessage: res?.message || 'Toko UMKM berhasil didaftarkan!',
         },
       });
     } catch (err) {

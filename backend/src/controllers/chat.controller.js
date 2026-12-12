@@ -3,6 +3,7 @@ const path = require('path');
 const crypto = require('crypto');
 const pool = require('../config/db');
 const { getIO, isUserOnline } = require('../socket/chat.socket');
+const { isCloudinaryConfigured, uploadImageBuffer } = require('../utils/cloudinary');
 
 const UPLOAD_DIR = process.env.VERCEL
   ? '/tmp/uploads/chat'
@@ -558,13 +559,21 @@ async function uploadImageMessage(req, res) {
       return res.status(400).json({ error: 'Signature file gambar tidak valid.' });
     }
 
-    const safeFileName = `chat_${conversationId}_${Date.now()}_${crypto
-      .randomBytes(6)
-      .toString('hex')}${detected.ext}`;
-    const fullPath = path.join(UPLOAD_DIR, safeFileName);
-    await fs.promises.writeFile(fullPath, req.file.buffer);
-
-    const fileUrl = `/uploads/chat/${safeFileName}`;
+    let fileUrl;
+    if (isCloudinaryConfigured()) {
+      const uploaded = await uploadImageBuffer(req.file.buffer, {
+        folder: 'desakita/chat',
+        mimeType: detected.mime,
+      });
+      fileUrl = uploaded.url;
+    } else {
+      const safeFileName = `chat_${conversationId}_${Date.now()}_${crypto
+        .randomBytes(6)
+        .toString('hex')}${detected.ext}`;
+      const fullPath = path.join(UPLOAD_DIR, safeFileName);
+      await fs.promises.writeFile(fullPath, req.file.buffer);
+      fileUrl = `/uploads/chat/${safeFileName}`;
+    }
 
     // Save to PostgreSQL BEFORE emitting
     const msgInsert = await pool.query(

@@ -1380,6 +1380,62 @@ CREATE INDEX IF NOT EXISTS idx_admin_otps_user_created ON public.admin_login_otp
 
 
 --
+-- Soft-Delete Akun & Ulasan Produk (product_reviews)
+--
+
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS delete_reason VARCHAR(200);
+
+CREATE TABLE IF NOT EXISTS public.product_reviews (
+    id BIGSERIAL PRIMARY KEY,
+    product_id BIGINT NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    order_id BIGINT REFERENCES public.orders(id) ON DELETE SET NULL,
+    rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_product_review_user_product UNIQUE (product_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_product_reviews_product ON public.product_reviews (product_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_product_reviews_user ON public.product_reviews (user_id);
+
+-- Portal UMKM, stok produk, status pengiriman, dan pencairan escrow
+ALTER TABLE public.umkm
+    ADD COLUMN IF NOT EXISTS is_open BOOLEAN NOT NULL DEFAULT true,
+    ADD COLUMN IF NOT EXISTS bank_name VARCHAR(80),
+    ADD COLUMN IF NOT EXISTS bank_account_number VARCHAR(50),
+    ADD COLUMN IF NOT EXISTS bank_account_holder VARCHAR(120),
+    ADD COLUMN IF NOT EXISTS pickup_schedule VARCHAR(80) DEFAULT '15:30 WIB';
+
+ALTER TABLE public.products
+    ADD COLUMN IF NOT EXISTS stock INTEGER NOT NULL DEFAULT 25,
+    ADD COLUMN IF NOT EXISTS sku VARCHAR(60);
+
+ALTER TABLE public.orders
+    ADD COLUMN IF NOT EXISTS fulfillment_status VARCHAR(30) NOT NULL DEFAULT 'perlu_diproses',
+    ADD COLUMN IF NOT EXISTS stock_deducted BOOLEAN NOT NULL DEFAULT false;
+
+CREATE TABLE IF NOT EXISTS public.escrow_payouts (
+    id BIGSERIAL PRIMARY KEY,
+    umkm_id BIGINT NOT NULL REFERENCES public.umkm(id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES public.users(id),
+    amount NUMERIC(14,2) NOT NULL CHECK (amount > 0),
+    bank_name VARCHAR(80),
+    bank_account_number VARCHAR(50),
+    bank_account_holder VARCHAR(120),
+    status VARCHAR(30) NOT NULL DEFAULT 'completed',
+    reference_code VARCHAR(60) UNIQUE NOT NULL,
+    notes TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_escrow_payouts_umkm_created
+    ON public.escrow_payouts (umkm_id, created_at DESC);
+
+
+--
 -- PostgreSQL database dump complete
 --
 

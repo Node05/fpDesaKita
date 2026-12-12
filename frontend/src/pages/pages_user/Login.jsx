@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../components/layout/AuthLayout';
+import GoogleAuthButton from '../../components/auth/GoogleAuthButton';
 import Input from '../../components/ui/Input';
 import { loginUser, saveAuthSession } from '../../services/api';
 
@@ -16,6 +17,19 @@ export default function Login() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [adminPortalRequired, setAdminPortalRequired] = useState(false);
   const [info, setInfo] = useState(location.state?.successMessage || '');
+
+  const handleGoogleSuccess = useCallback(() => {
+    const from = location.state?.from;
+    const destination = from?.pathname
+      ? `${from.pathname}${from.search || ''}`
+      : '/beranda';
+    navigate(destination, { replace: true });
+  }, [location.state, navigate]);
+
+  const handleGoogleError = useCallback((msg, err) => {
+    setAdminPortalRequired(Boolean(err?.data?.adminPortalRequired));
+    setError(msg || 'Gagal masuk dengan Google.');
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -163,6 +177,13 @@ export default function Login() {
         >
           {loading ? 'Memproses...' : 'Masuk'}
         </button>
+
+        <GoogleAuthButton
+          text="signin_with"
+          disabled={loading}
+          onSuccess={handleGoogleSuccess}
+          onError={handleGoogleError}
+        />
 
         {/* Link ke Register */}
         <p className="text-center text-body-2 font-primary text-neutral-400 mt-2">

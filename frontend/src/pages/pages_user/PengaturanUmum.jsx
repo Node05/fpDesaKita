@@ -5,8 +5,11 @@ import Button from '../../components/ui/Button';
 import {
   changePassword,
   clearAuthSession,
+  deleteUserAccount,
   getCurrentUser,
   getStoredUser,
+  saveAuthSession,
+  updateUserProfile,
 } from '../../services/api';
 
 const TABS = [
@@ -149,12 +152,33 @@ export default function PengaturanUmum() {
 
   const [confirmLogout, setConfirmLogout] = useState(false);
 
+  // Edit profil (Nama & Email) tersambung ke PUT /api/auth/profile
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [profileForm, setProfileForm] = useState({
+    name: user?.name || '',
+    email: user?.email || '',
+  });
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState('');
+  const [profileSuccess, setProfileSuccess] = useState('');
+
+  // Hapus / Nonaktifkan Akun (Soft-delete is_active = false)
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteReason, setDeleteReason] = useState('');
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+
   useEffect(() => {
     let active = true;
     getCurrentUser()
       .then((res) => {
         if (!active || !res?.user) return;
         setUser(res.user);
+        setProfileForm({
+          name: res.user.name || '',
+          email: res.user.email || '',
+        });
         setPrefs(loadPrefs(res.user.id));
       })
       .catch(() => {});
@@ -162,6 +186,67 @@ export default function PengaturanUmum() {
       active = false;
     };
   }, []);
+
+  const handleProfileSubmit = async (e) => {
+    e.preventDefault();
+    setProfileError('');
+    setProfileSuccess('');
+
+    if (!profileForm.name.trim()) {
+      setProfileError('Nama lengkap wajib diisi.');
+      return;
+    }
+    if (!profileForm.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileForm.email.trim())) {
+      setProfileError('Format alamat email tidak valid.');
+      return;
+    }
+
+    setProfileLoading(true);
+    try {
+      const res = await updateUserProfile({
+        name: profileForm.name.trim(),
+        email: profileForm.email.trim(),
+      });
+      if (res?.user) {
+        setUser(res.user);
+        saveAuthSession({ user: res.user, token: res.token });
+      }
+      setProfileSuccess(res?.message || 'Profil berhasil diperbarui.');
+      setEditingProfile(false);
+    } catch (err) {
+      setProfileError(err.message || 'Gagal memperbarui profil.');
+    } finally {
+      setProfileLoading(false);
+    }
+  };
+
+  const handleDeleteAccountSubmit = async (e) => {
+    e.preventDefault();
+    setDeleteError('');
+    if (!deletePassword) {
+      setDeleteError('Masukkan kata sandi saat ini untuk konfirmasi.');
+      return;
+    }
+
+    setDeleteLoading(true);
+    try {
+      await deleteUserAccount({
+        password: deletePassword,
+        reason: deleteReason,
+      });
+      clearAuthSession();
+      navigate('/login', {
+        replace: true,
+        state: {
+          successMessage: 'Akun Anda telah dinonaktifkan. Terima kasih telah menggunakan DesaKita.',
+        },
+      });
+    } catch (err) {
+      setDeleteError(err.message || 'Gagal menonaktifkan akun.');
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
 
   const handleTogglePref = (key) => {
     setPrefs((prev) => {
@@ -268,43 +353,108 @@ export default function PengaturanUmum() {
                   </div>
                 </div>
 
-                <Link to="/pengaturan" className="shrink-0">
-                  <Button variant="outline" className="text-body-2!">
-                    Ubah Profil
-                  </Button>
-                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileError('');
+                    setProfileSuccess('');
+                    setProfileForm({ name: user?.name || '', email: user?.email || '' });
+                    setEditingProfile((prev) => !prev);
+                  }}
+                  className="shrink-0 cursor-pointer rounded-xl border border-neutral-300 bg-white px-4 py-2 text-body-2 font-semibold text-primary-500 transition hover:bg-neutral-100"
+                >
+                  {editingProfile ? 'Batal' : 'Ubah Profil'}
+                </button>
               </div>
 
-              {/* Detail Akun */}
-              <div className="grid grid-cols-1 gap-6 border-t border-neutral-200 p-6 sm:grid-cols-2 sm:px-8">
-                <div>
-                  <p className="text-body-3 text-neutral-400">Nama Lengkap</p>
-                  <p className="mt-1 text-body-2 font-semibold text-primary-500">
-                    {user?.name || '-'}
-                  </p>
+              {profileSuccess && (
+                <div className="mx-6 mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-body-3 font-medium text-emerald-700 sm:mx-8">
+                  {profileSuccess}
                 </div>
+              )}
 
-                <div>
-                  <p className="text-body-3 text-neutral-400">Alamat Email</p>
-                  <p className="mt-1 text-body-2 font-semibold text-primary-500">
-                    {user?.email || '-'}
-                  </p>
-                </div>
+              {/* Detail atau Form Edit Profil */}
+              {editingProfile ? (
+                <form
+                  onSubmit={handleProfileSubmit}
+                  noValidate
+                  className="space-y-4 border-t border-neutral-200 p-6 sm:px-8"
+                >
+                  {profileError && (
+                    <p className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-body-3 font-medium text-red-700">
+                      {profileError}
+                    </p>
+                  )}
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-body-3 font-semibold text-neutral-500">
+                        Nama Lengkap
+                      </label>
+                      <input
+                        type="text"
+                        value={profileForm.name}
+                        onChange={(e) =>
+                          setProfileForm((p) => ({ ...p, name: e.target.value }))
+                        }
+                        className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-body-2 text-neutral-500 outline-none transition focus:border-primary-400"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-body-3 font-semibold text-neutral-500">
+                        Alamat Email
+                      </label>
+                      <input
+                        type="email"
+                        value={profileForm.email}
+                        onChange={(e) =>
+                          setProfileForm((p) => ({ ...p, email: e.target.value }))
+                        }
+                        className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-body-2 text-neutral-500 outline-none transition focus:border-primary-400"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 pt-1">
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      disabled={profileLoading}
+                      className="text-body-2!"
+                    >
+                      {profileLoading ? 'Menyimpan...' : 'Simpan Perubahan'}
+                    </Button>
+                  </div>
+                </form>
+              ) : (
+                <div className="grid grid-cols-1 gap-6 border-t border-neutral-200 p-6 sm:grid-cols-2 sm:px-8">
+                  <div>
+                    <p className="text-body-3 text-neutral-400">Nama Lengkap</p>
+                    <p className="mt-1 text-body-2 font-semibold text-primary-500">
+                      {user?.name || '-'}
+                    </p>
+                  </div>
 
-                <div>
-                  <p className="text-body-3 text-neutral-400">Peran Akun</p>
-                  <p className="mt-1 text-body-2 font-semibold text-primary-500">
-                    {ROLE_LABELS[user?.role] || user?.role || 'Pembeli'}
-                  </p>
-                </div>
+                  <div>
+                    <p className="text-body-3 text-neutral-400">Alamat Email</p>
+                    <p className="mt-1 text-body-2 font-semibold text-primary-500">
+                      {user?.email || '-'}
+                    </p>
+                  </div>
 
-                <div>
-                  <p className="text-body-3 text-neutral-400">Bergabung Sejak</p>
-                  <p className="mt-1 text-body-2 font-semibold text-primary-500">
-                    {formatJoinDate(user?.created_at)}
-                  </p>
+                  <div>
+                    <p className="text-body-3 text-neutral-400">Peran Akun</p>
+                    <p className="mt-1 text-body-2 font-semibold text-primary-500">
+                      {ROLE_LABELS[user?.role] || user?.role || 'Pembeli'}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-body-3 text-neutral-400">Bergabung Sejak</p>
+                    <p className="mt-1 text-body-2 font-semibold text-primary-500">
+                      {formatJoinDate(user?.created_at)}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              )}
             </section>
 
             {/* Keluar dari Akun */}
@@ -350,107 +500,136 @@ export default function PengaturanUmum() {
 
         {/* TAB: KEAMANAN */}
         {activeTab === 'keamanan' && (
-          <section className="mt-6 rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8">
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
-              <div className="md:col-span-4">
-                <h2 className="text-body-1 font-bold text-primary-500">
-                  Ubah Kata Sandi
-                </h2>
-                <p className="mt-1 text-body-3 leading-relaxed text-neutral-400">
-                  Gunakan minimal 6 karakter yang berbeda dari kata sandi sebelumnya.
-                </p>
+          <div className="mt-6 space-y-5">
+            <section className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8">
+              <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
+                <div className="md:col-span-4">
+                  <h2 className="text-body-1 font-bold text-primary-500">
+                    Ubah Kata Sandi
+                  </h2>
+                  <p className="mt-1 text-body-3 leading-relaxed text-neutral-400">
+                    Gunakan minimal 6 karakter yang berbeda dari kata sandi sebelumnya.
+                  </p>
+                </div>
+
+                <form
+                  onSubmit={handlePasswordSubmit}
+                  className="space-y-4 md:col-span-8 md:max-w-lg"
+                >
+                  {passwordError && (
+                    <p className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-body-3 font-medium text-red-700">
+                      {passwordError}
+                    </p>
+                  )}
+
+                  {passwordSuccess && (
+                    <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-body-3 font-medium text-emerald-700">
+                      {passwordSuccess}
+                    </p>
+                  )}
+
+                  <div>
+                    <label className="mb-1.5 block text-body-3 font-semibold text-neutral-500">
+                      Kata Sandi Saat Ini
+                    </label>
+                    <input
+                      type={showPasswords ? 'text' : 'password'}
+                      value={passwordForm.currentPassword}
+                      onChange={(e) => {
+                        setPasswordError('');
+                        setPasswordSuccess('');
+                        setPasswordForm((p) => ({ ...p, currentPassword: e.target.value }));
+                      }}
+                      placeholder="Masukkan kata sandi saat ini"
+                      className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-body-2 text-neutral-500 outline-none transition focus:border-primary-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-body-3 font-semibold text-neutral-500">
+                      Kata Sandi Baru
+                    </label>
+                    <input
+                      type={showPasswords ? 'text' : 'password'}
+                      value={passwordForm.newPassword}
+                      onChange={(e) => {
+                        setPasswordError('');
+                        setPasswordSuccess('');
+                        setPasswordForm((p) => ({ ...p, newPassword: e.target.value }));
+                      }}
+                      placeholder="Minimal 6 karakter"
+                      className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-body-2 text-neutral-500 outline-none transition focus:border-primary-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-body-3 font-semibold text-neutral-500">
+                      Konfirmasi Kata Sandi Baru
+                    </label>
+                    <input
+                      type={showPasswords ? 'text' : 'password'}
+                      value={passwordForm.confirmPassword}
+                      onChange={(e) => {
+                        setPasswordError('');
+                        setPasswordSuccess('');
+                        setPasswordForm((p) => ({ ...p, confirmPassword: e.target.value }));
+                      }}
+                      placeholder="Ulangi kata sandi baru"
+                      className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-body-2 text-neutral-500 outline-none transition focus:border-primary-400"
+                    />
+                  </div>
+
+                  <label className="inline-flex cursor-pointer items-center gap-2 pt-0.5 text-body-3 text-neutral-400">
+                    <input
+                      type="checkbox"
+                      checked={showPasswords}
+                      onChange={(e) => setShowPasswords(e.target.checked)}
+                      className="h-4 w-4 accent-primary-400"
+                    />
+                    <span>Tampilkan kata sandi</span>
+                  </label>
+
+                  <div className="pt-2">
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      disabled={passwordLoading}
+                      className="text-body-2!"
+                    >
+                      {passwordLoading ? 'Menyimpan...' : 'Simpan Kata Sandi'}
+                    </Button>
+                  </div>
+                </form>
               </div>
+            </section>
 
-              <form
-                onSubmit={handlePasswordSubmit}
-                className="space-y-4 md:col-span-8 md:max-w-lg"
-              >
-                {passwordError && (
-                  <p className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-body-3 font-medium text-red-700">
-                    {passwordError}
+            {/* Hapus / Nonaktifkan Akun (Soft-Delete is_active = false) */}
+            {user?.role !== 'admin' && (
+              <section className="flex flex-col justify-between gap-4 rounded-2xl border border-red-200 bg-white p-6 sm:flex-row sm:items-center sm:px-8">
+                <div>
+                  <h3 className="text-body-1 font-bold text-red-700">
+                    Hapus Akun
+                  </h3>
+                  <p className="mt-0.5 text-body-3 text-neutral-400 max-w-lg">
+                    Akun Anda akan dinonaktifkan secara permanen sehingga tidak dapat digunakan untuk masuk kembali. Riwayat transaksi tetap disimpan untuk keperluan audit.
                   </p>
-                )}
-
-                {passwordSuccess && (
-                  <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-body-3 font-medium text-emerald-700">
-                    {passwordSuccess}
-                  </p>
-                )}
-
-                <div>
-                  <label className="mb-1.5 block text-body-3 font-semibold text-neutral-500">
-                    Kata Sandi Saat Ini
-                  </label>
-                  <input
-                    type={showPasswords ? 'text' : 'password'}
-                    value={passwordForm.currentPassword}
-                    onChange={(e) => {
-                      setPasswordError('');
-                      setPasswordSuccess('');
-                      setPasswordForm((p) => ({ ...p, currentPassword: e.target.value }));
-                    }}
-                    placeholder="Masukkan kata sandi saat ini"
-                    className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-body-2 text-neutral-500 outline-none transition focus:border-primary-400"
-                  />
                 </div>
 
-                <div>
-                  <label className="mb-1.5 block text-body-3 font-semibold text-neutral-500">
-                    Kata Sandi Baru
-                  </label>
-                  <input
-                    type={showPasswords ? 'text' : 'password'}
-                    value={passwordForm.newPassword}
-                    onChange={(e) => {
-                      setPasswordError('');
-                      setPasswordSuccess('');
-                      setPasswordForm((p) => ({ ...p, newPassword: e.target.value }));
-                    }}
-                    placeholder="Minimal 6 karakter"
-                    className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-body-2 text-neutral-500 outline-none transition focus:border-primary-400"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-body-3 font-semibold text-neutral-500">
-                    Konfirmasi Kata Sandi Baru
-                  </label>
-                  <input
-                    type={showPasswords ? 'text' : 'password'}
-                    value={passwordForm.confirmPassword}
-                    onChange={(e) => {
-                      setPasswordError('');
-                      setPasswordSuccess('');
-                      setPasswordForm((p) => ({ ...p, confirmPassword: e.target.value }));
-                    }}
-                    placeholder="Ulangi kata sandi baru"
-                    className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-body-2 text-neutral-500 outline-none transition focus:border-primary-400"
-                  />
-                </div>
-
-                <label className="inline-flex cursor-pointer items-center gap-2 pt-0.5 text-body-3 text-neutral-400">
-                  <input
-                    type="checkbox"
-                    checked={showPasswords}
-                    onChange={(e) => setShowPasswords(e.target.checked)}
-                    className="h-4 w-4 accent-primary-400"
-                  />
-                  <span>Tampilkan kata sandi</span>
-                </label>
-
-                <div className="pt-2">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    disabled={passwordLoading}
-                    className="text-body-2!"
-                  >
-                    {passwordLoading ? 'Menyimpan...' : 'Simpan Kata Sandi'}
-                  </Button>
-                </div>
-              </form>
-            </div>
-          </section>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteError('');
+                    setDeletePassword('');
+                    setDeleteReason('');
+                    setShowDeleteModal(true);
+                  }}
+                  className="w-fit shrink-0 cursor-pointer rounded-xl border border-red-300 bg-red-50 px-5 py-2 text-body-2 font-semibold text-red-700 transition hover:bg-red-600 hover:text-white"
+                >
+                  Hapus Akun
+                </button>
+              </section>
+            )}
+          </div>
         )}
 
         {/* TAB: NOTIFIKASI */}
@@ -545,6 +724,89 @@ export default function PengaturanUmum() {
               </div>
             </div>
           </section>
+        )}
+        {/* Modal Konfirmasi Hapus Akun */}
+        {showDeleteModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
+            <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-xl">
+              <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
+                <h3 className="text-body-1 font-bold text-red-700">
+                  Konfirmasi Hapus Akun
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteModal(false)}
+                  className="cursor-pointer text-neutral-400 hover:text-neutral-600 text-lg leading-none"
+                >
+                  &times;
+                </button>
+              </div>
+
+              <form onSubmit={handleDeleteAccountSubmit} className="mt-4 space-y-4">
+                <p className="text-body-3 leading-relaxed text-neutral-500">
+                  Setelah dinonaktifkan, Anda tidak dapat lagi masuk menggunakan akun{' '}
+                  <strong className="text-primary-500">{user?.email}</strong>. Masukkan kata sandi untuk melanjutkan.
+                </p>
+
+                {deleteError && (
+                  <p className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-body-3 font-medium text-red-700">
+                    {deleteError}
+                  </p>
+                )}
+
+                <div>
+                  <label className="mb-1.5 block text-body-3 font-semibold text-neutral-500">
+                    Alasan Penghapusan (Opsional)
+                  </label>
+                  <select
+                    value={deleteReason}
+                    onChange={(e) => setDeleteReason(e.target.value)}
+                    className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-body-2 text-neutral-500 outline-none focus:border-primary-400"
+                  >
+                    <option value="">Pilih alasan (opsional)</option>
+                    <option value="Sudah tidak menggunakan aplikasi">Sudah tidak menggunakan aplikasi</option>
+                    <option value="Ingin membuat akun baru">Ingin membuat akun baru</option>
+                    <option value="Pertimbangan privasi">Pertimbangan privasi</option>
+                    <option value="Lainnya">Lainnya</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-body-3 font-semibold text-neutral-500">
+                    Kata Sandi Saat Ini
+                  </label>
+                  <input
+                    type="password"
+                    value={deletePassword}
+                    onChange={(e) => {
+                      setDeleteError('');
+                      setDeletePassword(e.target.value);
+                    }}
+                    placeholder="Masukkan kata sandi Anda"
+                    className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-body-2 text-neutral-500 outline-none focus:border-red-400"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    disabled={deleteLoading}
+                    onClick={() => setShowDeleteModal(false)}
+                    className="cursor-pointer rounded-xl border border-neutral-200 px-4 py-2 text-body-3 font-semibold text-neutral-500 hover:bg-neutral-100"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={deleteLoading}
+                    className="cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-body-3 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                  >
+                    {deleteLoading ? 'Memproses...' : 'Ya, Hapus Akun'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
         )}
       </div>
     </UserLayout>
